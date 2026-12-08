@@ -39,7 +39,11 @@ Un site static (HTML, CSS și JS, fără framework) găzduit pe Vercel. Statisti
 
 Nu edita de mână zona dintre `<!-- seo:head -->` și `<!-- /seo:head -->` și nici fișierele generate: se rescriu la fiecare rulare.
 
-După ce site-ul e pe domeniul final, trimite `sitemap.xml` în Google Search Console și în Bing Webmaster Tools (Bing alimentează ChatGPT și Copilot) și adresa site-ului în Brave (search.brave.com/submit-url, pe care îl folosește Claude).
+**Indexare:**
+- Google: `sitemap.xml` e trimis în Search Console (proprietatea de tip Domeniu `horianedelcu.com`). Pentru o pagină nouă sau schimbată mult: Inspectarea adresei URL → Solicită indexarea.
+- Bing, Yandex, Seznam, Naver: prin IndexNow. `scripts/indexnow.mjs` trimite adresele din sitemap, cu cheia din `public/<cheie>.txt`. Rulează zilnic după un commit cu date noi, sau manual cu `node scripts/indexnow.mjs`, după ce pagina e live. Bing alimentează și ChatGPT și Copilot.
+- Bing Webmaster Tools (opțional, pentru rapoarte): import direct din Google Search Console.
+- Brave (îl folosește Claude): search.brave.com/submit-url.
 
 ## Meniul și scripturile paginilor
 

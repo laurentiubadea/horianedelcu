@@ -40,4 +40,6 @@ jobs:
           else
             git commit -m "Statistici actualizate $(date -u +%Y-%m-%d)"
             git push
+            # Bing & co. află imediat că paginile s-au schimbat (Google citește sitemap-ul singur)
+            node scripts/indexnow.mjs || echo "IndexNow a eșuat, nu blochează nimic."
           fi
