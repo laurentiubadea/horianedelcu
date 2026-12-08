@@ -28,6 +28,25 @@
   // +40733222111 → +40 733 222 111 (restul numerelor rămân cum au venit)
   const phone = (p) => String(p || '').replace(/^\+40(\d{3})(\d{3})(\d{3})$/, '+40 $1 $2 $3');
 
+  // Lecțiile se scriu și se afișează mereu după ora României, oriunde ar fi telefonul
+  const TZ = 'Europe/Bucharest';
+  const lessonFmt = new Intl.DateTimeFormat('ro-RO', { timeZone: TZ, weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const BUC = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  const bucParts = (ms) => Object.fromEntries(BUC.formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
+  const wallUTC = (p) => Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute);
+  // ms → „2026-12-11T18:00” pentru <input type="datetime-local">
+  const toInput = (ms) => { const p = bucParts(ms); return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`; };
+  // „2026-12-11T18:00” (ora României) → ms
+  function fromInput(v) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(v || ''));
+    if (!m) return NaN;
+    const guess = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
+    let ts = guess - (wallUTC(bucParts(guess)) - guess);
+    const off = wallUTC(bucParts(ts)) - ts;
+    ts = guess - off;
+    return ts;
+  }
+
   const state = { me: null, items: [], filter: 'open', loadedAt: 0, days: 30, stats: null, gdays: 28, seo: null };
   const ALL_VIEWS = ['requests', 'stats', 'google', 'settings'];
 
@@ -185,6 +204,7 @@
   <summary>
     <div class="req-head"><span class="req-name">${esc(r.name)}</span><span class="pill pill--${esc(r.status)}">${STATUS[r.status] || esc(r.status)}</span></div>
     <div class="req-head"><span class="req-meta">${esc(meta)}</span><span class="req-time">${esc(ago(r.at))}</span></div>
+    ${r.lessonAt ? `<div class="req-lesson">Lecție: ${esc(lessonFmt.format(r.lessonAt))}</div>` : ''}
   </summary>
   <div class="req-body">
     <div class="row">
@@ -202,6 +222,14 @@
     ${r.message ? `<p class="message">${esc(r.message)}</p>` : ''}
     <div class="status" role="group" aria-label="Status">
       ${Object.entries(STATUS).map(([k, v]) => `<button type="button" data-status="${k}" aria-pressed="${r.status === k}">${v}</button>`).join('')}
+    </div>
+    <div class="lesson">
+      <label for="l-${esc(r.id)}">Lecția (apare singură în Calendarul iPhone-ului)</label>
+      <div class="lesson-row">
+        <input type="datetime-local" id="l-${esc(r.id)}" step="900" value="${r.lessonAt ? esc(toInput(r.lessonAt)) : ''}">
+        <select aria-label="Durata">${[...new Set([60, 90, 120, r.lessonMin || 60])].sort((a, b) => a - b).map((m) => `<option value="${m}"${(r.lessonMin || 60) === m ? ' selected' : ''}>${m} min</option>`).join('')}</select>
+      </div>
+      <div class="row"><button type="button" class="btn btn--primary" data-lesson>Salvează lecția</button>${r.lessonAt ? '<button type="button" class="btn btn--ghost" data-unlesson>Anulează lecția</button>' : ''}</div>
     </div>
     <div class="note">
       <label for="n-${esc(r.id)}">Notă internă (doar voi o vedeți)</label>
@@ -251,6 +279,23 @@
         toast(`Status: ${STATUS[item.status]}`);
       } catch (err) {
         if (err.message !== 'auth') toast('Nu s-a putut salva.');
+      }
+      return;
+    }
+    const lBtn = e.target.closest('[data-lesson], [data-unlesson]');
+    if (lBtn) {
+      const clear = lBtn.hasAttribute('data-unlesson');
+      const at = clear ? null : fromInput(box.querySelector('.lesson input').value);
+      if (!clear && !Number.isFinite(at)) return toast('Alege ziua și ora lecției.');
+      try {
+        const { item } = await api('update', clear ? { id, lessonAt: null } : { id, lessonAt: at, lessonMin: Number(box.querySelector('.lesson select').value) });
+        replaceItem(item);
+        renderRequests();
+        const el = document.getElementById(`r-${id}`);
+        if (el) el.open = true;
+        toast(clear ? 'Lecția a fost scoasă din calendar.' : `Lecție: ${lessonFmt.format(item.lessonAt)}. Apare în calendar.`);
+      } catch (err) {
+        if (err.message !== 'auth') toast(err.status === 400 ? 'Data lecției nu pare bună.' : 'Nu s-a putut salva.');
       }
       return;
     }
@@ -539,6 +584,9 @@
       [ch.whatsapp, 'Mesaj pe WhatsApp, doar cu „cerere nouă” și linkul spre această pagină', 'WhatsApp: încă neconectat (CallMeBot)'],
     ].map(([on, yes, no]) => `<li><span class="dot ${on ? 'on' : 'off'}" aria-hidden="true">${on ? '✓' : '–'}</span><span>${on ? yes : no}</span></li>`).join('');
 
+    $('#cal-card').hidden = !me.calUrl;
+    if (me.calUrl) $('#cal-sub').href = me.calUrl;
+
     const st = $('#push-state');
     const on = $('#push-on');
     const off = $('#push-off');
@@ -564,6 +612,18 @@
       on.hidden = false;
     }
   }
+
+  // Linkul de calendar ca https:// (merge lipit și în Google Calendar sau Outlook, „Din URL”)
+  $('#cal-copy').addEventListener('click', async () => {
+    const url = String(state.me?.calUrl || '').replace(/^webcal:/, 'https:');
+    if (!url) return;
+    try {
+      await navigator.clipboard.writeText(url);
+      toast('Linkul a fost copiat.');
+    } catch {
+      prompt('Copiază linkul:', url);
+    }
+  });
 
   $('#push-on').addEventListener('click', async (e) => {
     const btn = e.currentTarget;

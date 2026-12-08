@@ -46,3 +46,6 @@ export function sessionUser(req) {
 
 export const sessionCookie = (token) => `hn_s=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${MAX_AGE}`;
 export const clearCookie = 'hn_s=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0';
+
+// Cheia linkului de calendar (/api/cal?t=…): derivată din SESSION_SECRET, deci se schimbă doar odată cu el
+export const calToken = () => createHmac('sha256', process.env.SESSION_SECRET).update('cal-v1').digest('hex').slice(0, 32);

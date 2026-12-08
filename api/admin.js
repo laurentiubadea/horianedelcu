@@ -1,6 +1,6 @@
 // /api/admin?op=…: tot ce folosește dashboard-ul de admin (o singură funcție, ca să rămânem în limitele planului gratuit).
-import { allowedOrigin, body, dayOf, ipHash, lastDays, send } from './_lib/http.js';
-import { checkPassword, clearCookie, makeSession, sessionCookie, sessionUser } from './_lib/auth.js';
+import { SITE, allowedOrigin, body, dayOf, ipHash, lastDays, send } from './_lib/http.js';
+import { calToken, checkPassword, clearCookie, makeSession, sessionCookie, sessionUser } from './_lib/auth.js';
 import { hasRedis, pipeline, redis, toObject } from './_lib/redis.js';
 import { clean } from './_lib/clean.js';
 import { sendPush, subId } from './_lib/notify.js';
@@ -39,6 +39,7 @@ export default async function handler(req, res) {
             whatsapp: Boolean(process.env.CALLMEBOT_PHONE && process.env.CALLMEBOT_APIKEY),
           },
           gsc: hasGsc(),
+          calUrl: calUrl(req),
         });
       case 'requests':
         return await listRequests(res);
@@ -104,10 +105,40 @@ async function updateRequest(req, res, user) {
     r.status = b.status;
   }
   if (b.note !== undefined) r.note = clean(b.note, 2000, true);
+  // Lecția programată: apare în calendarul abonat (/api/cal). null sau '' o scoate.
+  if (b.lessonAt !== undefined) {
+    if (b.lessonAt === null || b.lessonAt === '') {
+      delete r.lessonAt;
+      delete r.lessonMin;
+    } else {
+      const at = Number(b.lessonAt);
+      const now = Date.now();
+      if (!Number.isFinite(at) || at < now - 60 * 86400000 || at > now + 400 * 86400000) return send(res, 400, { error: 'lesson' });
+      r.lessonAt = Math.round(at / 60000) * 60000;
+      if (r.status === 'new' || r.status === 'contacted') {
+        r.log = [...(r.log || []), { at: now, by: user, status: 'scheduled' }].slice(-20);
+        r.status = 'scheduled';
+      }
+    }
+  }
+  if (b.lessonMin !== undefined && r.lessonAt) {
+    const m = Number(b.lessonMin);
+    if (!Number.isInteger(m) || m < 30 || m > 240) return send(res, 400, { error: 'lessonMin' });
+    r.lessonMin = m;
+  }
+  if (r.lessonAt && !r.lessonMin) r.lessonMin = 60;
   r.updatedAt = Date.now();
   r.updatedBy = user;
   await redis('SET', `req:${id}`, JSON.stringify(r), 'KEEPTTL');
   return send(res, 200, { item: r });
+}
+
+// Linkul de abonare la calendar, pe domeniul pe care e deschis dashboard-ul (webcal:// deschide direct Calendarul pe iPhone)
+function calUrl(req) {
+  if (!process.env.SESSION_SECRET) return null;
+  const h = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
+  const host = /^[a-z0-9.-]+(:\d+)?$/i.test(h) ? h : new URL(SITE).host;
+  return `webcal://${host}/api/cal?t=${calToken()}`;
 }
 
 async function deleteRequest(req, res) {

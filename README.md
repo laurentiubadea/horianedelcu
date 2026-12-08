@@ -92,10 +92,12 @@ Secțiunea „Antrenează-te cu Horia” (`#antrenamente`) are un formular cu ni
 
 **Dashboard-ul** e la `/admin` (aplicație instalabilă pe iPhone: Safari → Partajează → Adaugă pe ecranul principal):
 
-- **Cereri**: filtre, butoane WhatsApp / Sună / Email, status (Nouă, Contactat, Programat, Închis), notă internă, ștergere la cerere.
+- **Cereri**: filtre, butoane WhatsApp / Sună / Email, status (Nouă, Contactat, Programat, Închis), lecția programată (zi, oră și durată, după ora României; o cerere Nouă sau Contactat trece singură la Programat), notă internă, ștergere la cerere.
 - **Trafic**: vizitatori, pagini, cereri și mesaje pe 7/30/90 de zile, plus sursele, țările, dispozitivele, paginile și limba.
 - **Google**: din Search Console, pe 7/28/90 de zile: clicuri, afișări, rata de click, poziția medie, afișările pe zi, căutările cu care oamenii găsesc site-ul și paginile lor. Până la conectare, tab-ul arată „Neconectat”.
-- **Setări**: notificări push pe dispozitivul curent, starea fiecărui canal, ieșire din cont.
+- **Setări**: notificări push pe dispozitivul curent, abonarea la calendar, starea fiecărui canal, ieșire din cont.
+
+**Calendarul** (`api/cal.js`): lecțiile programate sunt servite ca abonament iCalendar, la `/api/cal?t=<cheie>`. Pe iPhone, butonul „Abonează-te în Calendar” din Setări deschide linkul `webcal://`, iar Calendarul îl reîmprospătează singur. Fiecare lecție are alertă cu o oră înainte și link înapoi la cerere. Cheia e derivată din `SESSION_SECRET` (HMAC), iar fără ea răspunsul e 404. Dacă linkul ajunge la cine nu trebuie, schimbi `SESSION_SECRET`: se schimbă și cheia, dar toată lumea iese din cont și abonamentul se reface din Setări.
 
 Conturile sunt în variabila `ADMIN_USERS`. Un cont nou sau o parolă nouă: `node scripts/admin-user.mjs <utilizator> [parolă]`, apoi actualizezi `ADMIN_USERS` în Vercel și faci redeploy. Sesiunea ține 180 de zile. Aplicația de pe ecranul principal are login separat de Safari.
 

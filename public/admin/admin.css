@@ -117,6 +117,11 @@ input:focus, textarea:focus { outline: none; border-color: var(--court); box-sha
 .status button[aria-pressed="true"] { background: var(--navy); color: #fff; border-color: var(--navy); }
 .note { display: grid; gap: 8px; }
 .note label { font-size: 13px; font-weight: 600; color: var(--muted); }
+.lesson { display: grid; gap: 8px; }
+.lesson label { font-size: 13px; font-weight: 600; color: var(--muted); }
+.lesson-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.lesson-row input { min-width: 0; }
+.req-lesson { margin-top: 4px; font-size: 13px; font-weight: 700; color: var(--court); }
 .req-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
 .req-foot .btn { min-height: 36px; font-size: 13px; }
 
