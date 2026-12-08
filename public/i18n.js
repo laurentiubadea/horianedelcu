@@ -87,7 +87,7 @@ window.HN_I18N = ({ n, de, ord }) => ({
     'tf.invalid': 'Mai e ceva de completat: verifică ce e marcat cu roșu.',
     'tf.rate': 'Am primit deja cererea ta. Revenim cât putem de repede.',
     'tf.err': 'Nu s-a putut trimite. Încearcă din nou peste un minut sau scrie-ne pe Instagram.',
-    'tf.privacy': 'Datele tale le vede doar echipa lui Horia și le folosim doar ca să te contactăm pentru antrenament. Cererile se șterg după cel mult 12 luni sau oricând ne ceri.',
+    'tf.privacy': 'Datele tale sunt văzute doar de echipa lui Horia și sunt folosite doar ca să te contactăm pentru antrenament. Cererile se șterg după cel mult 12 luni sau oricând ne ceri.',
     'contact.title': 'Hai să vorbim', 'contact.sub': 'Parteneriate, sponsorizări, evenimente, presă.',
     'form.name': 'Nume', 'form.email': 'Email', 'form.company': 'Companie', 'form.message': 'Mesaj', 'form.send': 'Trimite',
     'form.sending': 'Se trimite…', 'form.ok': 'Mulțumim! Mesajul a ajuns. Revenim în cel mult 48 de ore.',
