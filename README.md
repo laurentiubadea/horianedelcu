@@ -50,10 +50,18 @@ După ce site-ul e pe domeniul final, trimite `sitemap.xml` în Google Search Co
   - Împotriva roboților: o căsuță ascunsă, un timp minim de completare de 3 secunde și 30 de secunde de pauză între două mesaje.
 - **Datele zilnice**: înainte să ajungă în pagină, `stats.json` trece printr-un filtru. Cifrele trebuie să fie numere, datele calendaristice să aibă forma 2026-12-08, iar linkurile să înceapă cu https://. Textele se afișează escapate, iar în datele structurate nu poate apărea un `<` brut.
 
-## Email gratuit
+## Email
 
-- Inbox: un cont Gmail creat special pentru site (de exemplu `horianedelcu.padel@...`). Îl treci în `config.js` la `email`.
-- Formular: Web3Forms (gratuit, 250 de mesaje pe lună). Intri pe https://web3forms.com, introduci adresa de Gmail și primești pe mail o cheie de acces. O treci la `web3formsKey`. Cheia e făcută să fie publică, deci poate sta în cod.
+- Căsuța: contact@horianedelcu.com, pe Zoho Mail (planul Mail Lite, centrul de date din UE). Se citește din aplicația Zoho Mail sau prin IMAP (`imappro.zoho.eu`, port 993) și SMTP (`smtppro.zoho.eu`, port 465). Adresa e trecută în `config.js` la `email`.
+- DNS-ul de email stă în Vercel, lângă domeniu:
+  - MX: `mx.zoho.eu` (10), `mx2.zoho.eu` (20), `mx3.zoho.eu` (50);
+  - SPF: `v=spf1 include:zohomail.eu ~all`;
+  - DKIM: TXT pe `zmail._domainkey`;
+  - DMARC: `_dmarc`, deocamdată `p=none`;
+  - verificarea Zoho: TXT `zoho-verification=…`.
+  
+  Dacă le ștergi, mailul nu mai intră sau ajunge în spam.
+- Formularul: Web3Forms (gratuit, 250 de mesaje pe lună). Cheia a fost creată pe contact@horianedelcu.com, deci acolo ajung mesajele. Stă în `config.js` la `web3formsKey` și e făcută să fie publică.
 - Fără cheie, butonul „Trimite” deschide aplicația de email a vizitatorului, cu mesajul gata completat.
 
 ## Publicare și domeniu

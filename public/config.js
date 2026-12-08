@@ -4,12 +4,13 @@ window.SITE_CONFIG = {
   // Dacă alegi alt domeniu, schimbi aici și rulezi: npm run seo
   siteUrl: 'https://horianedelcu.com',
 
-  // Adresa la care primești mesaje (ex. un Gmail creat special: horianedelcu.padel@gmail.com)
-  email: '',
+  // Adresa publică de contact (căsuță Zoho Mail pe domeniu). Apare pe site și în întrebările frecvente.
+  email: 'contact@horianedelcu.com',
 
-  // Cheia gratuită Web3Forms (https://web3forms.com → introduci adresa de mai sus → primești cheia pe mail).
+  // Cheia Web3Forms pentru formular (https://web3forms.com → „Create your Form” cu adresa de mai sus).
+  // Mesajele ajung la adresa cu care a fost creată cheia. Cheia e publică prin design.
   // Fără cheie, formularul deschide clientul de email al vizitatorului (mailto).
-  web3formsKey: '',
+  web3formsKey: 'c6b20009-62f8-46e2-a8e6-24cc024297c3',
 
   instagram: 'horia.padel',
 
