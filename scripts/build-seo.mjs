@@ -234,9 +234,12 @@ ${urlEntry(URLS.en, false)}
 `);
 
   // ---------- robots.txt ----------
-  await writeFile(P('robots.txt'), `# Toți roboții (motoare de căutare și asistenți AI) au acces la tot site-ul.
+  await writeFile(P('robots.txt'), `# Toți roboții (motoare de căutare și asistenți AI) au acces la tot site-ul public.
+# Excepții: dashboard-ul privat de admin și API-ul.
 User-agent: *
 Allow: /
+Disallow: /admin/
+Disallow: /api/
 
 Sitemap: ${SITE}/sitemap.xml
 `);

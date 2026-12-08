@@ -1,0 +1,544 @@
+// Dashboard-ul de admin: cererile de antrenament, traficul site-ului și notificările push.
+// Rulează ca aplicație pe ecranul principal (PWA). Toate datele vin din /api/admin.
+(() => {
+  'use strict';
+
+  // Vizitele noastre nu intră în statistici (și serverul le ignoră când există sesiune)
+  try { localStorage.setItem('hn_notrack', '1'); } catch {}
+
+  const $ = (s, el = document) => el.querySelector(s);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const nf = new Intl.NumberFormat('ro-RO');
+
+  const STATUS = { new: 'Nouă', contacted: 'Contactat', scheduled: 'Programat', closed: 'Închis' };
+  const FILTERS = [
+    ['open', 'De rezolvat', (r) => r.status === 'new' || r.status === 'contacted'],
+    ['scheduled', 'Programate', (r) => r.status === 'scheduled'],
+    ['closed', 'Închise', (r) => r.status === 'closed'],
+    ['all', 'Toate', () => true],
+  ];
+  const L = {
+    level: { start: 'Începător', months: 'Joacă de câteva luni', regular: 'Joacă regulat', tour: 'Joacă turnee' },
+    format: { solo: 'Individual (1 la 1)', duo: '2 jucători', group: 'Grup (3–4)' },
+    when: { morning: 'Dimineața (L–V)', evening: 'Seara (L–V)', weekend: 'Weekend' },
+    goals: { tech: 'Tehnica loviturilor', tactics: 'Poziționare și tactică', net: 'Fileu și smash', tour: 'Pregătire de turneu' },
+  };
+  const lbl = (f, k) => L[f]?.[k] || k;
+  const lbls = (f, ks) => (ks || []).map((k) => lbl(f, k)).join(', ');
+  // +40733222111 → +40 733 222 111 (restul numerelor rămân cum au venit)
+  const phone = (p) => String(p || '').replace(/^\+40(\d{3})(\d{3})(\d{3})$/, '+40 $1 $2 $3');
+
+  const state = { me: null, items: [], filter: 'open', loadedAt: 0, days: 30, stats: null };
+
+  /* ---------- API ---------- */
+  async function api(op, data, query = '') {
+    const opts = data === undefined
+      ? { cache: 'no-store' }
+      : { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-HN': '1' }, body: JSON.stringify(data) };
+    const r = await fetch(`/api/admin?op=${op}${query}`, { credentials: 'same-origin', ...opts });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 401 && op !== 'login') { showLogin(); throw new Error('auth'); }
+    if (!r.ok) throw Object.assign(new Error(j.error || `http ${r.status}`), { status: r.status });
+    return j;
+  }
+
+  let toastT;
+  function toast(text) {
+    const t = $('#toast');
+    t.textContent = text;
+    t.classList.add('show');
+    clearTimeout(toastT);
+    toastT = setTimeout(() => t.classList.remove('show'), 2600);
+  }
+
+  /* ---------- Navigare ---------- */
+  const VIEWS = { cereri: 'requests', trafic: 'stats', setari: 'settings' };
+  function route() {
+    if (!state.me) return;
+    const h = location.hash.slice(1);
+    const deep = h.match(/^r=([a-z0-9]+)$/);
+    const view = deep ? 'requests' : VIEWS[h] || 'requests';
+    for (const v of ['requests', 'stats', 'settings']) $(`#v-${v}`).hidden = v !== view;
+    for (const a of document.querySelectorAll('.tabs a')) {
+      if (a.dataset.view === view) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    }
+    if (view === 'requests') {
+      if (deep) openRequest(deep[1]);
+      else if (Date.now() - state.loadedAt > 20000) loadRequests();
+    }
+    if (view === 'stats') loadStats();
+    if (view === 'settings') renderSettings();
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener('hashchange', route);
+
+  function showLogin() {
+    state.me = null;
+    $('#boot').hidden = true;
+    $('#tabs').hidden = true;
+    $('#who').textContent = '';
+    for (const v of ['requests', 'stats', 'settings']) $(`#v-${v}`).hidden = true;
+    $('#v-login').hidden = false;
+    setTimeout(() => $('#login [name=user]').focus(), 50);
+  }
+
+  function signedIn(me) {
+    state.me = me;
+    $('#boot').hidden = true;
+    $('#v-login').hidden = true;
+    $('#tabs').hidden = false;
+    $('#who').textContent = me.user;
+    registerSW();
+    route();
+  }
+
+  $('#login').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.currentTarget;
+    const msg = $('#login-msg');
+    const btn = f.querySelector('button');
+    msg.textContent = '';
+    btn.disabled = true;
+    try {
+      await api('login', { user: f.user.value, pass: f.pass.value });
+      f.pass.value = '';
+      signedIn(await api('me'));
+    } catch (err) {
+      msg.textContent = err.status === 429 ? 'Prea multe încercări. Mai încearcă peste 15 minute.' : err.status === 401 ? 'Utilizator sau parolă greșite.' : 'Nu merge acum. Verifică internetul și încearcă din nou.';
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  /* ---------- Cereri ---------- */
+  const rtf = new Intl.RelativeTimeFormat('ro', { numeric: 'auto' });
+  const dtf = new Intl.DateTimeFormat('ro-RO', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  function ago(ts) {
+    const s = (Date.now() - ts) / 1000;
+    if (s < 60) return 'acum';
+    if (s < 3600) return rtf.format(-Math.round(s / 60), 'minute');
+    if (s < 86400) return rtf.format(-Math.round(s / 3600), 'hour');
+    if (s < 7 * 86400) return rtf.format(-Math.round(s / 86400), 'day');
+    return dtf.format(ts);
+  }
+
+  async function loadRequests() {
+    const btn = $('#refresh');
+    btn.classList.add('spin');
+    try {
+      const { items } = await api('requests');
+      state.items = items;
+      state.loadedAt = Date.now();
+      renderRequests();
+    } catch (e) {
+      if (e.message !== 'auth') toast('Nu s-au putut încărca cererile.');
+    } finally {
+      btn.classList.remove('spin');
+    }
+  }
+  $('#refresh').addEventListener('click', loadRequests);
+
+  function updateBadge() {
+    const n = state.items.filter((r) => r.status === 'new').length;
+    const c = $('#new-count');
+    c.hidden = !n;
+    c.textContent = n;
+    if ('setAppBadge' in navigator) (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {});
+  }
+
+  function renderRequests() {
+    updateBadge();
+    $('#filters').innerHTML = FILTERS.map(([k, name, fn]) => `<button type="button" class="chip" data-f="${k}" aria-pressed="${state.filter === k}">${name} <b>${state.items.filter(fn).length}</b></button>`).join('');
+    const fn = FILTERS.find(([k]) => k === state.filter)[2];
+    const list = state.items.filter(fn);
+    $('#list').innerHTML = list.length
+      ? list.map(card).join('')
+      : `<div class="empty">${state.items.length ? 'Nicio cerere aici.' : 'Încă nu a venit nicio cerere. Când vine una, primești notificare.'}</div>`;
+  }
+
+  $('#filters').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-f]');
+    if (!b) return;
+    state.filter = b.dataset.f;
+    renderRequests();
+  });
+
+  function waLink(r) {
+    const first = String(r.name || '').trim().split(/\s+/)[0];
+    const text = `Salut, ${first}! Am primit cererea ta de antrenament de pe horianedelcu.com.`;
+    return `https://wa.me/${String(r.phone).replace(/\D/g, '')}?text=${encodeURIComponent(text)}`;
+  }
+
+  function notifyLine(n) {
+    if (!n) return '';
+    const name = { email: 'email', confirm: 'confirmare', push: 'push', whatsapp: 'WhatsApp' };
+    const mark = (v) => (String(v).startsWith('err') ? '✕' : v === 'skip' || v === 'none' ? '–' : '✓');
+    return Object.entries(n).map(([k, v]) => `<span title="${esc(v)}">${name[k] || esc(k)} ${mark(v)}</span>`).join(' · ');
+  }
+
+  function card(r) {
+    const meta = [lbl('level', r.level), lbl('format', r.format)].join(' · ');
+    return `<details class="req${r.status === 'new' ? ' is-new' : ''}" id="r-${esc(r.id)}" data-id="${esc(r.id)}">
+  <summary>
+    <div class="req-head"><span class="req-name">${esc(r.name)}</span><span class="pill pill--${esc(r.status)}">${STATUS[r.status] || esc(r.status)}</span></div>
+    <div class="req-head"><span class="req-meta">${esc(meta)}</span><span class="req-time">${esc(ago(r.at))}</span></div>
+  </summary>
+  <div class="req-body">
+    <div class="row">
+      <a class="btn btn--wa" href="${esc(waLink(r))}" target="_blank" rel="noopener">WhatsApp</a>
+      <a class="btn" href="tel:${esc(r.phone)}">Sună</a>
+      <a class="btn" href="mailto:${esc(r.email)}?subject=${encodeURIComponent('Antrenament cu Horia Nedelcu')}">Email</a>
+    </div>
+    <dl class="facts">
+      <dt>Telefon</dt><dd>${esc(phone(r.phone))}</dd>
+      <dt>Email</dt><dd>${esc(r.email)}</dd>
+      <dt>Disponibil</dt><dd>${esc(lbls('when', r.when))}</dd>
+      ${r.goals?.length ? `<dt>Obiective</dt><dd>${esc(lbls('goals', r.goals))}</dd>` : ''}
+      <dt>Trimisă</dt><dd>${esc(dtf.format(r.at))} · site ${r.lang === 'en' ? 'EN' : 'RO'}</dd>
+    </dl>
+    ${r.message ? `<p class="message">${esc(r.message)}</p>` : ''}
+    <div class="status" role="group" aria-label="Status">
+      ${Object.entries(STATUS).map(([k, v]) => `<button type="button" data-status="${k}" aria-pressed="${r.status === k}">${v}</button>`).join('')}
+    </div>
+    <div class="note">
+      <label for="n-${esc(r.id)}">Notă internă (doar voi o vedeți)</label>
+      <textarea id="n-${esc(r.id)}" maxlength="2000" placeholder="ex. programat joi 18:00, teren 3">${esc(r.note)}</textarea>
+      <div><button type="button" class="btn" data-save>Salvează nota</button></div>
+    </div>
+    <div class="req-foot">
+      <span>Notificări: ${notifyLine(r.notify)}${r.updatedBy ? ` · modificat de ${esc(r.updatedBy)}` : ''}</span>
+      <button type="button" class="btn btn--danger" data-delete>Șterge</button>
+    </div>
+  </div>
+</details>`;
+  }
+
+  function openRequest(id) {
+    const go = () => {
+      let el = document.getElementById(`r-${id}`);
+      if (!el && state.filter !== 'all') {
+        state.filter = 'all';
+        renderRequests();
+        el = document.getElementById(`r-${id}`);
+      }
+      if (!el) return toast('Cererea nu mai există.');
+      el.open = true;
+      el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    };
+    loadRequests().then(go);
+  }
+
+  function replaceItem(item) {
+    const i = state.items.findIndex((x) => x.id === item.id);
+    if (i >= 0) state.items[i] = item;
+  }
+
+  $('#list').addEventListener('click', async (e) => {
+    const box = e.target.closest('.req');
+    if (!box) return;
+    const id = box.dataset.id;
+    const sBtn = e.target.closest('[data-status]');
+    if (sBtn) {
+      try {
+        const { item } = await api('update', { id, status: sBtn.dataset.status });
+        replaceItem(item);
+        renderRequests();
+        const el = document.getElementById(`r-${id}`);
+        if (el) el.open = true;
+        toast(`Status: ${STATUS[item.status]}`);
+      } catch (err) {
+        if (err.message !== 'auth') toast('Nu s-a putut salva.');
+      }
+      return;
+    }
+    if (e.target.closest('[data-save]')) {
+      try {
+        const { item } = await api('update', { id, note: box.querySelector('textarea').value });
+        replaceItem(item);
+        toast('Nota a fost salvată.');
+      } catch (err) {
+        if (err.message !== 'auth') toast('Nu s-a putut salva.');
+      }
+      return;
+    }
+    if (e.target.closest('[data-delete]')) {
+      const r = state.items.find((x) => x.id === id);
+      if (!confirm(`Ștergi definitiv cererea lui ${r?.name || ''}? Datele lui dispar și nu se mai pot recupera.`)) return;
+      try {
+        await api('delete', { id });
+        state.items = state.items.filter((x) => x.id !== id);
+        renderRequests();
+        toast('Cererea a fost ștearsă.');
+      } catch (err) {
+        if (err.message !== 'auth') toast('Nu s-a putut șterge.');
+      }
+    }
+  });
+
+  /* ---------- Trafic ---------- */
+  async function loadStats() {
+    try {
+      state.stats = await api('stats', undefined, `&days=${state.days}`);
+      renderStats();
+    } catch (e) {
+      if (e.message !== 'auth') toast('Nu s-au putut încărca statisticile.');
+    }
+  }
+
+  $('#range').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-days]');
+    if (!b) return;
+    state.days = Number(b.dataset.days);
+    for (const x of $('#range').children) x.setAttribute('aria-pressed', x === b);
+    loadStats();
+  });
+
+  const dayFmt = new Intl.DateTimeFormat('ro-RO', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const dayLong = new Intl.DateTimeFormat('ro-RO', { weekday: 'short', day: 'numeric', month: 'long', timeZone: 'UTC' });
+  const asDate = (d) => new Date(`${d}T12:00:00Z`);
+  let regionNames;
+  try { regionNames = new Intl.DisplayNames(['ro'], { type: 'region' }); } catch {}
+  const flag = (cc) => (/^[A-Z]{2}$/.test(cc) ? String.fromCodePoint(...[...cc].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65)) : '🌐');
+  const country = (cc) => (cc === '??' ? 'Necunoscut' : `${flag(cc)} ${regionNames?.of(cc) || cc}`);
+  const page = (p) => ({ '/': 'Acasă (RO)', '/en': 'Home (EN)' })[p] || p;
+  const lang = (l) => ({ ro: 'Română', en: 'Engleză' })[l] || l;
+
+  function renderStats() {
+    const s = state.stats;
+    const t = s.totals;
+    $('#kpis').innerHTML = [
+      [t.uv, 'Vizitatori'],
+      [t.pv, 'Pagini văzute'],
+      [t.training, 'Cereri de antrenament'],
+      [t.contact, 'Mesaje din formularul de contact'],
+    ].map(([v, k]) => `<div class="kpi"><b>${nf.format(v)}</b><span>${k}</span></div>`).join('');
+
+    drawChart(s.series);
+    $('#chart-table').innerHTML = `<table><thead><tr><th>Zi</th><th>Vizitatori</th><th>Pagini</th><th>Cereri</th><th>Contact</th></tr></thead><tbody>${
+      [...s.series].reverse().map((r) => `<tr><td>${esc(dayFmt.format(asDate(r.day)))}</td><td>${r.uv}</td><td>${r.pv}</td><td>${r.training}</td><td>${r.contact}</td></tr>`).join('')
+    }</tbody></table>`;
+
+    const block = (title, rows, fmt) => {
+      const max = Math.max(1, ...rows.map((r) => r[1]));
+      const body = rows.length
+        ? `<ul class="toplist">${rows.map(([k, v]) => `<li><span class="lbl">${esc(fmt(k))}</span><span class="val">${nf.format(v)}</span><span class="meter"><i style="width:${Math.max(2, Math.round((v / max) * 100))}%"></i></span></li>`).join('')}</ul>`
+        : '<p class="muted small">Încă nu sunt date.</p>';
+      return `<div class="card"><h2>${title}</h2>${body}</div>`;
+    };
+    $('#tops').innerHTML = [
+      block('De unde vin', s.sources, (k) => k),
+      block('Țări', s.countries, country),
+      block('Dispozitive', s.devices, (k) => k),
+      block('Pagini', s.pages, page),
+      block('Limba paginii', s.langs, lang),
+    ].join('');
+  }
+
+  // Bare verticale, o singură serie (vizitatori pe zi), cu tooltip la atingere/hover
+  function drawChart(series) {
+    const el = $('#chart');
+    const W = el.clientWidth || 600;
+    const H = el.clientHeight || 190;
+    const pad = { t: 10, r: 4, b: 22, l: 30 };
+    const iw = W - pad.l - pad.r;
+    const ih = H - pad.t - pad.b;
+    const max = Math.max(...series.map((r) => r.uv), 0);
+    const step = niceStep(max);
+    const top = Math.max(step * Math.ceil(max / step), step);
+    const n = series.length;
+    const slot = iw / n;
+    const gap = 2;
+    const bw = Math.max(1, slot - gap);
+    const y = (v) => pad.t + ih - (v / top) * ih;
+    const ticks = [];
+    for (let v = 0; v <= top; v += step) ticks.push(v);
+    const labelEvery = Math.ceil(n / 6);
+
+    const bars = series.map((r, i) => {
+      const x = pad.l + i * slot + gap / 2;
+      const h = (r.uv / top) * ih;
+      const rad = Math.min(4, bw / 2, h);
+      // bară cu colțurile de sus rotunjite, ancorată pe axă
+      const d = h <= 0 ? '' : `M${x},${pad.t + ih}V${pad.t + ih - h + rad}Q${x},${pad.t + ih - h} ${x + rad},${pad.t + ih - h}H${x + bw - rad}Q${x + bw},${pad.t + ih - h} ${x + bw},${pad.t + ih - h + rad}V${pad.t + ih}Z`;
+      return `<path class="bar" data-i="${i}" d="${d}"/><rect class="hit" data-i="${i}" x="${pad.l + i * slot}" y="${pad.t}" width="${slot}" height="${ih}"/>`;
+    }).join('');
+    const xl = series.map((r, i) => ((n - 1 - i) % labelEvery === 0
+      ? `<text x="${pad.l + i * slot + slot / 2}" y="${H - 6}" text-anchor="middle">${esc(dayFmt.format(asDate(r.day)))}</text>` : '')).join('');
+
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Vizitatori pe zi, ultimele ${n} zile">
+  <g class="grid">${ticks.map((v) => `<line x1="${pad.l}" x2="${W - pad.r}" y1="${y(v)}" y2="${y(v)}"/><text x="${pad.l - 6}" y="${y(v) + 4}" text-anchor="end">${nf.format(v)}</text>`).join('')}</g>
+  <g>${bars}</g>
+  <g class="axis">${xl}</g>
+</svg><div class="tip" hidden></div>`;
+
+    const tip = el.querySelector('.tip');
+    const show = (i) => {
+      const r = series[i];
+      el.querySelectorAll('.bar').forEach((b) => b.classList.toggle('dim', Number(b.dataset.i) !== i));
+      tip.hidden = false;
+      tip.innerHTML = `<b>${esc(dayLong.format(asDate(r.day)))}</b><br>${nf.format(r.uv)} vizitatori · ${nf.format(r.pv)} pagini${r.training ? `<br>${r.training} ${r.training === 1 ? 'cerere' : 'cereri'} de antrenament` : ''}${r.contact ? `<br>${r.contact} ${r.contact === 1 ? 'mesaj' : 'mesaje'} contact` : ''}`;
+      const cx = pad.l + i * slot + slot / 2;
+      const left = Math.min(Math.max(cx, tip.offsetWidth / 2), W - tip.offsetWidth / 2);
+      tip.style.left = `${left}px`;
+      // deasupra barei; dacă bara e aproape de margine, tooltip-ul rămâne în interiorul graficului
+      tip.style.top = `${Math.max(y(r.uv), tip.offsetHeight + 6)}px`;
+    };
+    const hide = () => {
+      tip.hidden = true;
+      el.querySelectorAll('.bar').forEach((b) => b.classList.remove('dim'));
+    };
+    el.onpointermove = (e) => {
+      const h = e.target.closest('.hit');
+      if (h) show(Number(h.dataset.i));
+    };
+    el.onpointerdown = el.onpointermove;
+    el.onpointerleave = hide;
+  }
+
+  function niceStep(max) {
+    if (max <= 4) return 1;
+    const raw = max / 4;
+    const p = 10 ** Math.floor(Math.log10(raw));
+    const m = raw / p;
+    return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p;
+  }
+
+  let resizeT;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeT);
+    resizeT = setTimeout(() => { if (state.stats && !$('#v-stats').hidden) drawChart(state.stats.series); }, 150);
+  });
+
+  /* ---------- Notificări push ---------- */
+  const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  let swReg = null;
+
+  async function registerSW() {
+    if (!('serviceWorker' in navigator) || swReg) return;
+    try {
+      swReg = await navigator.serviceWorker.register('/admin/sw.js', { scope: '/admin/' });
+    } catch {}
+  }
+
+  navigator.serviceWorker?.addEventListener('message', (e) => {
+    if (e.data?.type === 'refresh') loadRequests();
+    if (e.data?.type === 'open' && e.data.hash) location.hash = e.data.hash;
+  });
+
+  const b64 = (s) => {
+    const p = '='.repeat((4 - (s.length % 4)) % 4);
+    const raw = atob((s + p).replace(/-/g, '+').replace(/_/g, '/'));
+    return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+  };
+
+  async function currentSub() {
+    await registerSW();
+    if (!swReg?.pushManager) return null;
+    return swReg.pushManager.getSubscription().catch(() => null);
+  }
+
+  async function renderSettings() {
+    const me = state.me;
+    $('#account').textContent = `Ești logat ca ${me.user}.`;
+    $('#install-card').hidden = standalone;
+    const ch = me.channels || {};
+    $('#channels').innerHTML = [
+      [ch.email, 'Email la contact@horianedelcu.com, cu toate detaliile (plus confirmare automată pentru cel care a trimis cererea)', 'Email: lipsește parola SMTP (Zoho) în setările Vercel'],
+      [ch.push, 'Notificare pe telefon, pe dispozitivele unde ați activat notificările', 'Push: lipsesc cheile VAPID în setările Vercel'],
+      [ch.whatsapp, 'Mesaj pe WhatsApp, doar cu „cerere nouă” și linkul spre această pagină', 'WhatsApp: încă neconectat (CallMeBot)'],
+    ].map(([on, yes, no]) => `<li><span class="dot ${on ? 'on' : 'off'}" aria-hidden="true">${on ? '✓' : '–'}</span><span>${on ? yes : no}</span></li>`).join('');
+
+    const st = $('#push-state');
+    const on = $('#push-on');
+    const off = $('#push-off');
+    const test = $('#push-test');
+    on.hidden = off.hidden = test.hidden = true;
+    if (!me.vapid) return void (st.textContent = 'Notificările nu sunt configurate încă pe server.');
+    if (!('PushManager' in window) || !('serviceWorker' in navigator)) {
+      st.textContent = isIOS && !standalone
+        ? 'Pe iPhone, notificările merg doar din aplicația de pe ecranul principal. Urmează pașii de mai jos.'
+        : 'Browserul acesta nu suportă notificări push.';
+      return;
+    }
+    if (Notification.permission === 'denied') {
+      st.textContent = 'Notificările sunt blocate pentru această aplicație. Le poți porni din Setările telefonului → Notificări → HN Admin.';
+      return;
+    }
+    const sub = await currentSub();
+    if (sub && Notification.permission === 'granted') {
+      st.textContent = 'Active: primești o notificare la fiecare cerere nouă.';
+      test.hidden = off.hidden = false;
+    } else {
+      st.textContent = 'Oprite pe acest dispozitiv.';
+      on.hidden = false;
+    }
+  }
+
+  $('#push-on').addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    try {
+      const perm = await Notification.requestPermission();
+      if (perm !== 'granted') {
+        toast('Fără permisiune nu putem trimite notificări.');
+        return;
+      }
+      await registerSW();
+      await navigator.serviceWorker.ready;
+      const sub = await swReg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(state.me.vapid) });
+      await api('subscribe', { sub: sub.toJSON() });
+      toast('Notificările sunt active.');
+    } catch (err) {
+      if (err.message !== 'auth') toast('Nu s-au putut activa notificările.');
+    } finally {
+      btn.disabled = false;
+      renderSettings();
+    }
+  });
+
+  $('#push-off').addEventListener('click', async () => {
+    try {
+      const sub = await currentSub();
+      if (sub) {
+        await api('unsubscribe', { endpoint: sub.endpoint });
+        await sub.unsubscribe();
+      }
+      toast('Notificările sunt oprite pe acest dispozitiv.');
+    } catch (err) {
+      if (err.message !== 'auth') toast('Nu s-a putut.');
+    }
+    renderSettings();
+  });
+
+  $('#push-test').addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    try {
+      const { result } = await api('test', {});
+      toast(result === 'none' ? 'Niciun dispozitiv abonat.' : 'Trimis. Ar trebui să apară în câteva secunde.');
+    } catch (err) {
+      if (err.message !== 'auth') toast('Testul nu a mers.');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $('#logout').addEventListener('click', async () => {
+    try { await api('logout', {}); } catch {}
+    state.items = [];
+    showLogin();
+  });
+
+  // Când revii în aplicație, cererile se reîncarcă singure
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && state.me && !$('#v-requests').hidden && Date.now() - state.loadedAt > 20000) loadRequests();
+  });
+
+  /* ---------- Pornire ---------- */
+  api('me').then(signedIn).catch((e) => {
+    if (e.message === 'auth') return;
+    $('#boot').textContent = e.status === 503 ? 'Baza de date nu e conectată încă.' : 'Nu merge acum. Verifică internetul și reîncarcă pagina.';
+  });
+})();

@@ -120,8 +120,8 @@
       ? 'With the AR-X Apex PRO by H. Nedelcu, which AR-X developed together with him, starting from his style of play. It is a round racket with two carbon layers (18K outside, 3K inside), an inner fibreglass layer, a weight of about 360 g and a balance of 260–265 mm.'
       : 'Cu AR-X Apex PRO by H. Nedelcu, racheta dezvoltată de AR-X împreună cu el, pornind de la stilul lui de joc. Este o rachetă rotundă, cu două straturi de carbon (18K la exterior, 3K la interior), un strat interior de fibră de sticlă, o greutate de aproximativ 360 g și un balans de 260–265 mm.');
     add(en ? 'Where does Horia Nedelcu train and give padel lessons?' : 'Unde se antrenează Horia Nedelcu și unde ține lecții de padel?', en
-      ? 'At Magic Smash Club in Bucharest, where he trains and teaches padel.'
-      : 'La Magic Smash Club din București, unde se antrenează și ține lecții de padel.');
+      ? 'At Magic Smash Club in Bucharest, where he trains and teaches padel. To book a lesson, fill in the “Train with Horia” form on this site: pick your level, format (one-to-one, two players or a group) and when you are free, and the team gets back to you on WhatsApp or by phone.'
+      : 'La Magic Smash Club din București, unde se antrenează și ține lecții de padel. Pentru o lecție, completează formularul „Antrenează-te cu Horia” de pe acest site: alegi nivelul, formatul (individual, în doi sau în grup) și când poți, iar echipa lui revine pe WhatsApp sau la telefon.');
     add(en ? 'Who are Horia Nedelcu’s partners?' : 'Cine sunt partenerii lui Horia Nedelcu?', en
       ? 'Magic Smash Club (the club where he trains), MyPadel (his competition gear), AR-X (his Apex PRO by H. Nedelcu racket) and Afterglass (padel lifestyle clothing).'
       : 'Magic Smash Club (clubul unde se antrenează), MyPadel (echipamentul pentru competiții), AR-X (racheta Apex PRO by H. Nedelcu) și Afterglass (haine lifestyle de padel).');

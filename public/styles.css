@@ -742,6 +742,66 @@ figure { margin: 0; }
 .pitch__note { font-size: 12px; color: #ffffff99; padding-top: 12px; }
 @media (max-width: 880px) { .pitch { grid-template-columns: 1fr; } }
 
+/* ---------- antrenamente ---------- */
+.train { display: grid; grid-template-columns: 5fr 7fr; gap: clamp(36px, 6vw, 88px); align-items: start; }
+.train__text { position: sticky; top: 110px; }
+.train__lede { color: var(--ink-2); font-size: 18px; max-width: 46ch; margin: 18px 0 32px; }
+.train__how { font-size: 13px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 0 0 14px; }
+.train__steps { list-style: none; counter-reset: step; padding: 0; margin: 0 0 28px; display: grid; gap: 14px; }
+.train__steps li { counter-increment: step; display: grid; grid-template-columns: 34px 1fr; gap: 14px; align-items: center; font-size: 16px; color: var(--ink-2); }
+.train__steps li::before {
+  content: counter(step); display: grid; place-items: center; width: 34px; height: 34px; border-radius: 999px;
+  background: var(--navy); color: var(--neon); font: 400 17px/1 var(--display);
+}
+.train__where { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; color: var(--navy); margin: 0; }
+.train__where svg { width: 20px; height: 20px; fill: none; stroke: var(--court); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.tform {
+  display: grid; gap: 20px; background: var(--white); border-radius: 24px; padding: clamp(22px, 3vw, 34px);
+  box-shadow: 0 1px 0 var(--line), 0 24px 60px -32px #0a164040; border: 1px solid var(--line);
+}
+.tform__row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.tform .field { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.tform small { font-weight: 400; color: var(--muted); }
+.tform input:not([type=radio]):not([type=checkbox]), .tform textarea {
+  font: 400 16px var(--font); color: var(--ink); background: var(--bg); border: 1px solid var(--line);
+  border-radius: 12px; padding: 12px 14px; outline: none; resize: vertical; width: 100%;
+  transition: border-color 200ms ease, background-color 200ms ease, box-shadow 200ms ease;
+}
+.tform input:not([type=radio]):not([type=checkbox]):focus, .tform textarea:focus { border-color: var(--court); background: var(--white); box-shadow: 0 0 0 3px #2347e826; }
+.opts { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.opts legend { width: 100%; padding: 0; margin-bottom: 10px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.opt { position: relative; display: inline-flex; }
+.opt input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.opt span {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 42px; padding: 0 16px; border-radius: 999px;
+  background: var(--bg); box-shadow: inset 0 0 0 1px var(--line); font-size: 14px; font-weight: 500; color: var(--ink-2);
+  transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+}
+.opt input[type=checkbox] + span::before { content: '+'; font-weight: 700; color: var(--muted); }
+.opt input:checked + span { background: var(--navy); color: var(--white); box-shadow: none; }
+.opt input[type=checkbox]:checked + span::before { content: '✓'; color: var(--neon); }
+.opt input:focus-visible + span { outline: 3px solid var(--court); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .opt input:not(:checked):hover + span { box-shadow: inset 0 0 0 1px var(--court); color: var(--court); } }
+.consent { display: grid; grid-template-columns: 22px 1fr; gap: 10px; align-items: start; font-size: 14px; color: var(--ink-2); cursor: pointer; }
+.consent input { width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--court); }
+.tform .btn { justify-self: start; }
+.tform__status { font-size: 15px; font-weight: 600; color: var(--navy); min-height: 1.4em; margin: -6px 0 0; }
+.tform__status:empty { min-height: 0; margin-top: -14px; }
+.tform__status.is-ok { color: #17663a; }
+.tform__status.is-err { color: #b42318; }
+.tform__privacy { font-size: 12px; color: var(--muted); margin: 0; border-top: 1px solid var(--line); padding-top: 14px; }
+/* câmpurile obligatorii rămase necompletate */
+.tform .is-invalid > span, .tform .is-invalid > legend { color: #b42318; }
+.tform .is-invalid input:not([type=radio]):not([type=checkbox]) { border-color: #b42318; }
+.tform .is-invalid .opt span { box-shadow: inset 0 0 0 1px #e4a39c; }
+.consent.is-invalid { color: #b42318; }
+@media (max-width: 880px) {
+  .train { grid-template-columns: 1fr; }
+  .train__text { position: static; }
+}
+@media (max-width: 520px) { .tform__row { grid-template-columns: 1fr; } }
+
 /* ---------- contact ---------- */
 .section--dark { background: linear-gradient(170deg, var(--navy) 0%, #070f2e 100%); color: #fff; }
 .contact { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(40px, 7vw, 96px); }

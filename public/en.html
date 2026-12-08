@@ -229,7 +229,7 @@
           "name": "Where does Horia Nedelcu train and give padel lessons?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "At Magic Smash Club in Bucharest, where he trains and teaches padel."
+            "text": "At Magic Smash Club in Bucharest, where he trains and teaches padel. To book a lesson, fill in the “Train with Horia” form on this site: pick your level, format (one-to-one, two players or a group) and when you are free, and the team gets back to you on WhatsApp or by phone."
           }
         },
         {
@@ -430,6 +430,7 @@
         <a href="#despre" data-i18n="nav.about">About</a>
         <a href="#galerie" data-i18n="nav.gallery">Gallery</a>
         <a href="#parteneri" data-i18n="nav.partners">Partners</a>
+        <a href="#antrenamente" data-i18n="nav.train">Training</a>
       </nav>
       <div class="nav__right">
         <button class="lang" type="button" id="lang" aria-label="Change language">RO</button>
@@ -815,6 +816,66 @@
       </div>
     </section>
 
+    <!-- ANTRENAMENTE: cererile ajung în /api/training (salvate + notificare pe email, telefon și WhatsApp) -->
+    <section class="section section--alt" id="antrenamente" aria-labelledby="train-title">
+      <div class="wrap train">
+        <div class="train__text" data-reveal>
+          <p class="kicker" data-i18n="train.kicker">Padel lessons</p>
+          <h2 id="train-title" data-i18n="train.title">Train with Horia</h2>
+          <p class="train__lede" data-i18n="train.sub">Lessons at Magic Smash Club in Bucharest, where Horia trains and coaches. Tell us your level and when you are free, and we will come back with a day and time.</p>
+          <h3 class="train__how" data-i18n="train.how">How it works</h3>
+          <ol class="train__steps">
+            <li data-i18n="train.s1">Fill in the form. It takes a minute.</li>
+            <li data-i18n="train.s2">Your request goes straight to Horia’s phone.</li>
+            <li data-i18n="train.s3">We get back to you on WhatsApp or by phone to agree on the day, time and court.</li>
+          </ol>
+          <p class="train__where">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.1-7-11.5A7 7 0 0 1 19 9.5C19 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+            <span data-i18n="train.where">Magic Smash Club, Bucharest</span>
+          </p>
+        </div>
+        <form class="tform" id="tform" method="post" novalidate data-reveal style="--i: 1">
+          <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <div class="tform__row">
+            <label class="field" data-field="name"><span data-i18n="tf.name">Full name</span><input name="name" required maxlength="100" autocomplete="name"></label>
+            <label class="field" data-field="phone"><span data-i18n="tf.phone">Phone (WhatsApp)</span><input name="phone" type="tel" required maxlength="22" autocomplete="tel" inputmode="tel" placeholder="+40 7xx xxx xxx"></label>
+          </div>
+          <label class="field" data-field="email"><span data-i18n="tf.email">Email</span><input name="email" type="email" required maxlength="254" autocomplete="email" autocapitalize="off" spellcheck="false"></label>
+          <fieldset class="opts" data-field="level">
+            <legend data-i18n="tf.level">Your level</legend>
+            <label class="opt"><input type="radio" name="level" value="start"><span data-i18n="tf.level.start">Just starting</span></label>
+            <label class="opt"><input type="radio" name="level" value="months"><span data-i18n="tf.level.months">Playing for a few months</span></label>
+            <label class="opt"><input type="radio" name="level" value="regular"><span data-i18n="tf.level.regular">I play regularly</span></label>
+            <label class="opt"><input type="radio" name="level" value="tour"><span data-i18n="tf.level.tour">I play tournaments</span></label>
+          </fieldset>
+          <fieldset class="opts" data-field="format">
+            <legend data-i18n="tf.format">How you want to train</legend>
+            <label class="opt"><input type="radio" name="format" value="solo"><span data-i18n="tf.format.solo">One-to-one</span></label>
+            <label class="opt"><input type="radio" name="format" value="duo"><span data-i18n="tf.format.duo">Two players</span></label>
+            <label class="opt"><input type="radio" name="format" value="group"><span data-i18n="tf.format.group">Group (3–4)</span></label>
+          </fieldset>
+          <fieldset class="opts" data-field="when">
+            <legend><span data-i18n="tf.when">When you are free</span> <small data-i18n="tf.many">(pick any)</small></legend>
+            <label class="opt"><input type="checkbox" name="when" value="morning"><span data-i18n="tf.when.morning">Weekday mornings</span></label>
+            <label class="opt"><input type="checkbox" name="when" value="evening"><span data-i18n="tf.when.evening">Weekday evenings</span></label>
+            <label class="opt"><input type="checkbox" name="when" value="weekend"><span data-i18n="tf.when.weekend">Weekend</span></label>
+          </fieldset>
+          <fieldset class="opts" data-field="goals">
+            <legend><span data-i18n="tf.goals">What you want to work on</span> <small data-i18n="tf.opt">(optional)</small></legend>
+            <label class="opt"><input type="checkbox" name="goals" value="tech"><span data-i18n="tf.goals.tech">Stroke technique</span></label>
+            <label class="opt"><input type="checkbox" name="goals" value="tactics"><span data-i18n="tf.goals.tactics">Positioning and tactics</span></label>
+            <label class="opt"><input type="checkbox" name="goals" value="net"><span data-i18n="tf.goals.net">Net play and smash</span></label>
+            <label class="opt"><input type="checkbox" name="goals" value="tour"><span data-i18n="tf.goals.tour">Tournament preparation</span></label>
+          </fieldset>
+          <label class="field" data-field="message"><span><span data-i18n="tf.message">Anything else we should know</span> <small data-i18n="tf.opt">(optional)</small></span><textarea name="message" rows="3" maxlength="2000"></textarea></label>
+          <label class="consent" data-field="consent"><input type="checkbox" name="consent"><span data-i18n="tf.consent">I agree to be contacted on WhatsApp, by phone or by email about this request.</span></label>
+          <button class="btn btn--court" type="submit" data-i18n="tf.send">Send request</button>
+          <p class="tform__status" id="tform-status" role="status"></p>
+          <p class="tform__privacy" data-i18n="tf.privacy">Only Horia’s team sees your details, and we use them only to contact you about training. Requests are deleted after 12 months at most, or whenever you ask.</p>
+        </form>
+      </div>
+    </section>
+
     <!-- CONTACT -->
     <section class="section section--dark" id="contact">
       <div class="wrap contact">
@@ -857,7 +918,7 @@
           <details class="faq__item"><summary>Which FIP tournaments has Horia Nedelcu played in 2026?</summary><p>11 FIP events in 2026 (FIP Bronze, FIP Silver and FIP Gold), including FIP Bronze Cyprus IV, FIP Silver Damac Dubai II, FIP Bronze Tunisia II and FIP Silver Budapest Open II. His best result was the round of 16 at FIP Bronze Cyprus IV, FIP Silver Damac Dubai II, FIP Bronze Tunisia II and FIP Silver Timisoara.</p></details>
           <details class="faq__item"><summary>What is the Romania Padel Tour?</summary><p>The Romania Padel Tour is Romania’s national padel circuit, with tournaments throughout the year and separate rankings per division (for example Men’s 1, the top men’s division, or Mixed 1). Events come in several tiers: Open, Grand Open, Major and Master Finals. Rankings are published on padeltour.ro.</p></details>
           <details class="faq__item"><summary>Which racket does Horia Nedelcu play with?</summary><p>With the AR-X Apex PRO by H. Nedelcu, which AR-X developed together with him, starting from his style of play. It is a round racket with two carbon layers (18K outside, 3K inside), an inner fibreglass layer, a weight of about 360 g and a balance of 260–265 mm.</p></details>
-          <details class="faq__item"><summary>Where does Horia Nedelcu train and give padel lessons?</summary><p>At Magic Smash Club in Bucharest, where he trains and teaches padel.</p></details>
+          <details class="faq__item"><summary>Where does Horia Nedelcu train and give padel lessons?</summary><p>At Magic Smash Club in Bucharest, where he trains and teaches padel. To book a lesson, fill in the “Train with Horia” form on this site: pick your level, format (one-to-one, two players or a group) and when you are free, and the team gets back to you on WhatsApp or by phone.</p></details>
           <details class="faq__item"><summary>Who are Horia Nedelcu’s partners?</summary><p>Magic Smash Club (the club where he trains), MyPadel (his competition gear), AR-X (his Apex PRO by H. Nedelcu racket) and Afterglass (padel lifestyle clothing).</p></details>
           <details class="faq__item"><summary>Does Horia Nedelcu have discount codes?</summary><p>Yes. The code HORIA10 gets you a discount at AR-X (ar-x.ro) and MyPadel (mypadel.ro). The code HORIA20 gets you a discount at Afterglass (afterglasspadel.com).</p></details>
           <details class="faq__item"><summary>How can a company sponsor Horia Nedelcu?</summary><p>Through the contact form on this site, by email at contact@horianedelcu.com or on Instagram at @horia.padel. For the 2027 season he is looking for category partners in automotive, nutrition, health, tech and lifestyle.</p></details>

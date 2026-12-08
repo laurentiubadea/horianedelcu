@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#0a1640">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="HN Admin">
+  <title>Admin · Horia Nedelcu</title>
+  <link rel="manifest" href="/admin/manifest.webmanifest">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/admin/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="/admin/admin.css">
+  <script src="/admin/admin.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="mark" aria-hidden="true">HN</span><span>Admin</span></div>
+    <span class="who" id="who"></span>
+  </header>
+
+  <main id="main">
+    <p class="boot" id="boot">Se încarcă…</p>
+
+    <!-- Autentificare -->
+    <section class="view" id="v-login" hidden>
+      <form class="card login" id="login" novalidate>
+        <h1>Intră în cont</h1>
+        <p class="muted">Cererile de antrenament și traficul site-ului.</p>
+        <label>Utilizator
+          <input name="user" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+        </label>
+        <label>Parolă
+          <input name="pass" type="password" autocomplete="current-password" required>
+        </label>
+        <button class="btn btn--primary" type="submit">Intră</button>
+        <p class="msg" id="login-msg" role="alert"></p>
+      </form>
+    </section>
+
+    <!-- Cereri de antrenament -->
+    <section class="view" id="v-requests" hidden>
+      <div class="bar">
+        <h1>Cereri</h1>
+        <button class="icon-btn" id="refresh" type="button" aria-label="Reîncarcă cererile">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></svg>
+        </button>
+      </div>
+      <div class="chips" id="filters" role="group" aria-label="Filtrează după status"></div>
+      <div class="list" id="list" aria-live="polite"></div>
+    </section>
+
+    <!-- Trafic -->
+    <section class="view" id="v-stats" hidden>
+      <div class="bar">
+        <h1>Trafic</h1>
+        <div class="seg" id="range" role="group" aria-label="Perioadă">
+          <button type="button" data-days="7">7 zile</button>
+          <button type="button" data-days="30" aria-pressed="true">30 zile</button>
+          <button type="button" data-days="90">90 zile</button>
+        </div>
+      </div>
+      <div class="kpis" id="kpis"></div>
+      <div class="card">
+        <h2>Vizitatori pe zi</h2>
+        <div class="chart" id="chart"></div>
+        <details class="table-view">
+          <summary>Vezi ca tabel</summary>
+          <div id="chart-table"></div>
+        </details>
+      </div>
+      <div class="tops" id="tops"></div>
+      <p class="muted small">Statistici proprii, fără cookie-uri: nu se salvează IP-uri și nu se urmăresc oameni de la o zi la alta. „Vizitatori” sunt unici pe zi, adunați pe perioadă. Vizitele voastre, cât sunteți logați aici, nu se numără.</p>
+    </section>
+
+    <!-- Setări -->
+    <section class="view" id="v-settings" hidden>
+      <div class="bar"><h1>Setări</h1></div>
+
+      <div class="card">
+        <h2>Notificări pe acest dispozitiv</h2>
+        <p id="push-state" class="muted">…</p>
+        <div class="row">
+          <button class="btn btn--primary" id="push-on" type="button" hidden>Activează notificările</button>
+          <button class="btn" id="push-test" type="button" hidden>Trimite un test</button>
+          <button class="btn btn--ghost" id="push-off" type="button" hidden>Oprește pe acest dispozitiv</button>
+        </div>
+      </div>
+
+      <div class="card" id="install-card">
+        <h2>Pune aplicația pe iPhone</h2>
+        <ol class="steps">
+          <li>Deschide <b>horianedelcu.com/admin</b> în <b>Safari</b>.</li>
+          <li>Apasă butonul <b>Partajează</b> (pătratul cu săgeată), apoi <b>Adaugă pe ecranul principal</b>.</li>
+          <li>Deschide aplicația <b>HN Admin</b> de pe ecran și intră în cont (aplicația are login separat de Safari).</li>
+          <li>Aici, în Setări, apasă <b>Activează notificările</b> și alege <b>Permite</b>.</li>
+        </ol>
+      </div>
+
+      <div class="card">
+        <h2>Unde ajung cererile</h2>
+        <ul class="channels" id="channels"></ul>
+      </div>
+
+      <div class="card">
+        <h2>Cont</h2>
+        <p class="muted" id="account"></p>
+        <button class="btn btn--ghost" id="logout" type="button">Ieși din cont</button>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabs" id="tabs" hidden aria-label="Secțiuni">
+    <a href="#cereri" data-view="requests">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"/></svg>
+      <span>Cereri</span><b class="count" id="new-count" hidden></b>
+    </a>
+    <a href="#trafic" data-view="stats">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>
+      <span>Trafic</span>
+    </a>
+    <a href="#setari" data-view="settings">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>
+      <span>Setări</span>
+    </a>
+  </nav>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

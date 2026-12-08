@@ -537,6 +537,18 @@
   const podObs = !REDUCE && io && new IntersectionObserver((es) => es.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('in'); podObs.unobserve(en.target); } }), { rootMargin: '0px 0px -18% 0px' });
   if (podObs) podObs.observe($('#podium-list')); else $('#podium-list').classList.add('in');
 
+  // ---------- statistici de trafic proprii (api/hit.js) ----------
+  // Fără cookie-uri și fără date personale: pagina, de unde a venit vizitatorul, limba și lățimea ecranului.
+  // Nu numărăm vizitele noastre (dashboard-ul de admin setează hn_notrack) și nici browserele automate.
+  const NOTRACK = (() => { try { return localStorage.getItem('hn_notrack') === '1'; } catch { return false; } })();
+  function beacon(data) {
+    if (NOTRACK || navigator.webdriver || !/^https?:$/.test(location.protocol)) return;
+    const body = JSON.stringify(data);
+    try {
+      if (!navigator.sendBeacon?.('/api/hit', body)) fetch('/api/hit', { method: 'POST', body, keepalive: true }).catch(() => {});
+    } catch {}
+  }
+
   // ---------- formular ----------
   // Ce scrie vizitatorul e tratat ca text simplu: nu ajunge niciodată în pagină ca HTML, iar înainte de trimitere
   // scoatem caracterele de control și invizibile, etichetele HTML și rândurile noi din câmpurile de o linie
@@ -592,8 +604,72 @@
       if (!j.success) throw new Error(j.message);
       lastSent = Date.now();
       f.reset(); st.textContent = t('form.ok');
+      beacon({ e: 'contact' });
     } catch {
       st.textContent = t('form.err');
+    } finally { btn.disabled = false; }
+  });
+
+  // ---------- formularul de antrenament (trimis la /api/training: se salvează, apoi pleacă notificările) ----------
+  // Telefonul în format internațional, ca pe server: 07xx xxx xxx devine +407xxxxxxxx
+  const phoneNorm = (s) => {
+    let v = String(s ?? '').replace(/[^\d+]/g, '');
+    if (v.startsWith('00')) v = `+${v.slice(2)}`;
+    else if (/^0\d{9}$/.test(v)) v = `+40${v.slice(1)}`;
+    else if (/^40\d{9}$/.test(v)) v = `+${v}`;
+    return /^\+\d{8,15}$/.test(v) ? v : '';
+  };
+  const tf = $('#tform');
+  let tStart = 0, tSent = false;
+  const markInvalid = (bad) => tf.querySelectorAll('[data-field]').forEach((el) => el.classList.toggle('is-invalid', Boolean(bad[el.dataset.field])));
+  tf.addEventListener('focusin', () => { tStart ||= Date.now(); });
+  // corectarea unui câmp îi scoate marcajul roșu
+  tf.addEventListener('input', (e) => e.target.closest('.is-invalid')?.classList.remove('is-invalid'));
+  tf.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const st = $('#tform-status');
+    const raw = new FormData(tf);
+    const d = {
+      name: clean(raw.get('name'), 100),
+      phone: phoneNorm(raw.get('phone')),
+      email: clean(raw.get('email'), 254).replace(/\s/g, ''),
+      level: String(raw.get('level') || ''),
+      format: String(raw.get('format') || ''),
+      when: raw.getAll('when').map(String),
+      goals: raw.getAll('goals').map(String),
+      message: clean(raw.get('message'), 2000, true),
+      consent: raw.get('consent') === 'on',
+      lang,
+    };
+    const bad = { name: d.name.length < 2, phone: !d.phone, email: !EMAIL.test(d.email), level: !d.level, format: !d.format, when: !d.when.length, consent: !d.consent };
+    markInvalid(bad);
+    st.className = 'tform__status';
+    if (Object.values(bad).some(Boolean)) {
+      st.textContent = t('tf.invalid'); st.classList.add('is-err');
+      tf.querySelector('.is-invalid input, .is-invalid textarea')?.focus();
+      return;
+    }
+    if (tSent) { st.textContent = t('tf.rate'); return; }
+    // capcanele pentru roboți le verifică serverul (căsuța ascunsă și timpul de completare)
+    d.botcheck = raw.get('botcheck') ? '1' : '';
+    d.t = tStart ? Date.now() - tStart : 0;
+    const btn = tf.querySelector('button[type=submit]');
+    btn.disabled = true; st.textContent = t('tf.sending');
+    try {
+      const r = await fetch('/api/training', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) });
+      const j = await r.json().catch(() => ({}));
+      if (r.status === 429) { st.textContent = t('tf.rate'); return; }
+      if (r.status === 400 && Array.isArray(j.fields)) {
+        markInvalid(Object.fromEntries(j.fields.map((k) => [k, true])));
+        st.textContent = t('tf.invalid'); st.classList.add('is-err');
+        return;
+      }
+      if (!r.ok || !j.ok) throw new Error(j.error || r.status);
+      tSent = true; tStart = 0;
+      tf.reset();
+      st.textContent = t('tf.ok'); st.classList.add('is-ok');
+    } catch {
+      st.textContent = t('tf.err'); st.classList.add('is-err');
     } finally { btn.disabled = false; }
   });
 
@@ -684,6 +760,10 @@
     render();
   });
   syncUrl();
+  {
+    const q = new URLSearchParams(location.search);
+    beacon({ p: location.pathname, r: document.referrer, s: q.get('utm_source') || q.get('ref') || '', l: lang, w: innerWidth });
+  }
   $('#year').textContent = new Date().getFullYear();
   const b = new Date('1996-03-04'), now = new Date();
   $('#fact-age').textContent = now.getFullYear() - b.getFullYear() - (now < new Date(now.getFullYear(), 2, 4) ? 1 : 0);

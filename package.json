@@ -9,5 +9,9 @@
   },
   "devDependencies": {
     "playwright": "^1.65.2"
+  },
+  "dependencies": {
+    "nodemailer": "^10.6.4",
+    "web-push": "^4.0.0"
   }
 }

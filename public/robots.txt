@@ -1,5 +1,8 @@
-# Toți roboții (motoare de căutare și asistenți AI) au acces la tot site-ul.
+# Toți roboții (motoare de căutare și asistenți AI) au acces la tot site-ul public.
+# Excepții: dashboard-ul privat de admin și API-ul.
 User-agent: *
 Allow: /
+Disallow: /admin/
+Disallow: /api/
 
 Sitemap: https://horianedelcu.com/sitemap.xml

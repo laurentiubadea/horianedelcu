@@ -48,6 +48,7 @@ După ce site-ul e pe domeniul final, trimite `sitemap.xml` în Google Search Co
   - Câmpurile au lungime maximă, iar emailul e verificat strict.
   - La Web3Forms pleacă doar câmpurile cunoscute.
   - Împotriva roboților: o căsuță ascunsă, un timp minim de completare de 3 secunde și 30 de secunde de pauză între două mesaje.
+- **Formularul de antrenament și admin-ul**: serverul acceptă cereri doar de pe paginile site-ului și doar cu opțiunile din listă. Admin-ul folosește un cookie de sesiune semnat (HttpOnly, Secure, SameSite=Strict), parole stocate doar ca hash scrypt, maximum 8 încercări de login la 15 minute, iar orice modificare cere un antet propriu (protecție CSRF). `/admin` și `/api` nu se indexează.
 - **Datele zilnice**: înainte să ajungă în pagină, `stats.json` trece printr-un filtru. Cifrele trebuie să fie numere, datele calendaristice să aibă forma 2026-12-08, iar linkurile să înceapă cu https://. Textele se afișează escapate, iar în datele structurate nu poate apărea un `<` brut.
 
 ## Email
@@ -64,6 +65,42 @@ După ce site-ul e pe domeniul final, trimite `sitemap.xml` în Google Search Co
 - Formularul: Web3Forms (gratuit, 250 de mesaje pe lună). Cheia a fost creată pe contact@horianedelcu.com, deci acolo ajung mesajele. Stă în `config.js` la `web3formsKey` și e făcută să fie publică.
 - Fără cheie, butonul „Trimite” deschide aplicația de email a vizitatorului, cu mesajul gata completat.
 
+## Antrenamente, admin și statistici
+
+Secțiunea „Antrenează-te cu Horia” (`#antrenamente`) are un formular cu nivel, format, disponibilitate și obiective. Fluxul unei cereri:
+
+1. `api/training.js` verifică datele (aceleași reguli ca în pagină, plus o listă fixă de opțiuni) și capcanele pentru roboți. Limite anti-abuz: 4 cereri pe oră de pe aceeași conexiune și 50 pe zi în total. Același telefon retrimis în 10 minute nu mai generează notificări.
+2. Cererea se salvează întâi în Upstash Redis (`req:<id>`, cu ștergere automată după 12 luni), ca să nu se piardă chiar dacă o notificare eșuează.
+3. Pleacă notificările, în paralel (`api/_lib/notify.js`). Rezultatul fiecăreia se vede pe cerere, în admin:
+   - email complet la contact@ prin SMTP-ul Zoho, cu „Răspunde” direct la cel care a scris, plus o confirmare automată pentru el (doar cu opțiunile bifate);
+   - notificare push pe telefoanele unde e instalat dashboard-ul;
+   - mesaj WhatsApp prin CallMeBot (serviciu gratuit, neoficial), doar cu „cerere nouă” și linkul spre admin, fără datele omului.
+
+   Un canal fără variabilele lui în Vercel e sărit, fără să le blocheze pe celelalte.
+
+**Dashboard-ul** e la `/admin` (aplicație instalabilă pe iPhone: Safari → Partajează → Adaugă pe ecranul principal):
+
+- **Cereri**: filtre, butoane WhatsApp / Sună / Email, status (Nouă, Contactat, Programat, Închis), notă internă, ștergere la cerere.
+- **Trafic**: vizitatori, pagini, cereri și mesaje pe 7/30/90 de zile, plus sursele, țările, dispozitivele, paginile și limba.
+- **Setări**: notificări push pe dispozitivul curent, starea fiecărui canal, ieșire din cont.
+
+Conturile sunt în variabila `ADMIN_USERS`. Un cont nou sau o parolă nouă: `node scripts/admin-user.mjs <utilizator> [parolă]`, apoi actualizezi `ADMIN_USERS` în Vercel și faci redeploy. Sesiunea ține 180 de zile. Aplicația de pe ecranul principal are login separat de Safari.
+
+**Statisticile** sunt proprii (`api/hit.js`), fără cookie-uri și fără banner de consimțământ. Nu se salvează IP-uri. Un vizitator unic se numără printr-o amprentă zilnică (sare secretă + zi + IP + browser, trecută prin SHA-256), care se schimbă în fiecare zi. Nu se numără roboții, browserele automate și vizitele voastre (cu sesiune de admin sau de pe un dispozitiv pe care ați deschis dashboard-ul). Pentru linkuri din bio sau din campanii, adaugă `?utm_source=instagram` (sau `ig`, `fb`, `wa`, `qr`…) ca sursa să apară corect.
+
+Variabilele din Vercel (Settings → Environment Variables):
+
+| Variabilă | Ce face |
+|---|---|
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Upstash Redis, puse automat de integrarea din Marketplace |
+| `ADMIN_USERS`, `SESSION_SECRET` | conturile de admin și cheia care semnează sesiunea |
+| `ANALYTICS_SALT` | sarea secretă pentru numărarea vizitatorilor |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | cheile pentru notificările push |
+| `SMTP_USER`, `SMTP_PASS` (opțional `SMTP_HOST`, `SMTP_PORT`, `NOTIFY_EMAIL`) | trimiterea emailurilor din contact@ (parolă de aplicație din Zoho) |
+| `CALLMEBOT_PHONE`, `CALLMEBOT_APIKEY` | WhatsApp; pentru mai mulți destinatari, valori separate prin virgulă, în aceeași ordine |
+
+Activarea CallMeBot se face o singură dată, de pe telefonul care primește mesajele: adaugi numărul CallMeBot în agendă și îi trimiți pe WhatsApp mesajul de activare din instrucțiunile de pe callmebot.com. Răspunsul conține cheia (apikey).
+
 ## Publicare și domeniu
 
 - Codul stă pe GitHub, în `laurentiubadea/horianedelcu`, legat de proiectul Vercel `horianedelcu`. Orice push pe `main` publică site-ul, inclusiv commit-urile zilnice ale robotului de statistici.
@@ -78,5 +115,6 @@ npm install
 npx playwright install chromium
 npm run update-stats   # trage datele acum (rulează și npm run seo)
 npm run seo            # doar partea de SEO, din datele existente
-npm run dev            # http://localhost:4321
+npm run dev            # http://localhost:4321 (doar paginile statice)
+vercel env pull .env.local && vercel dev   # cu formularul de antrenament, admin și statistici
 ```
