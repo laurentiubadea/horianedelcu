@@ -4,6 +4,7 @@ import { checkPassword, clearCookie, makeSession, sessionCookie, sessionUser } f
 import { hasRedis, pipeline, redis, toObject } from './_lib/redis.js';
 import { clean } from './_lib/clean.js';
 import { sendPush, subId } from './_lib/notify.js';
+import { gscReport, hasGsc } from './_lib/gsc.js';
 
 const STATUS = ['new', 'contacted', 'scheduled', 'closed'];
 const POST_OPS = new Set(['login', 'logout', 'update', 'delete', 'subscribe', 'unsubscribe', 'test']);
@@ -37,6 +38,7 @@ export default async function handler(req, res) {
             push: Boolean(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY),
             whatsapp: Boolean(process.env.CALLMEBOT_PHONE && process.env.CALLMEBOT_APIKEY),
           },
+          gsc: hasGsc(),
         });
       case 'requests':
         return await listRequests(res);
@@ -46,6 +48,8 @@ export default async function handler(req, res) {
         return await deleteRequest(req, res);
       case 'stats':
         return await stats(req, res);
+      case 'seo':
+        return await seo(req, res);
       case 'subscribe':
         return await subscribe(req, res, user);
       case 'unsubscribe': {
@@ -160,4 +164,23 @@ async function stats(req, res) {
     devices: sorted(top.d),
     langs: sorted(top.l),
   });
+}
+
+// Google Search Console: ce caută oamenii pe Google. Răspunsul stă 3 ore în Redis
+// (datele Google se actualizează de câteva ori pe zi și au oricum 2–3 zile întârziere).
+async function seo(req, res) {
+  if (!hasGsc()) return send(res, 200, { connected: false });
+  const n = [7, 28, 90].includes(Number(req.query?.days)) ? Number(req.query.days) : 28;
+  const key = `gsc:v1:${n}`;
+  const hit = await redis('GET', key);
+  if (hit) return send(res, 200, JSON.parse(hit));
+  try {
+    const report = await gscReport(n);
+    await redis('SET', key, JSON.stringify(report), 'EX', 10800);
+    return send(res, 200, report);
+  } catch (e) {
+    if (!e.code) throw e;
+    console.error('gsc', e.code, e.detail || '');
+    return send(res, 200, { connected: true, error: e.code });
+  }
 }

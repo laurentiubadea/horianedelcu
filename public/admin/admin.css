@@ -166,7 +166,7 @@ input:focus, textarea:focus { outline: none; border-color: var(--court); box-sha
 
 /* Tab bar jos, ca în aplicațiile iOS */
 .tabs {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: grid; grid-template-columns: repeat(3, 1fr);
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: grid; grid-template-columns: repeat(4, 1fr);
   background: #ffffffee; backdrop-filter: saturate(1.4) blur(14px); -webkit-backdrop-filter: saturate(1.4) blur(14px);
   border-top: 1px solid var(--line); padding: 6px 8px calc(6px + var(--safe-b));
 }
@@ -197,3 +197,13 @@ input:focus, textarea:focus { outline: none; border-color: var(--court); box-sha
   .btn:active, .icon-btn:active { transform: none; }
   .icon-btn.spin svg { animation: none; }
 }
+
+/* Google: tabelele cu căutări și pagini */
+.scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.gtable { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.gtable th { font-size: 12px; font-weight: 600; color: var(--muted); text-align: right; padding: 0 6px 6px; border-bottom: 1px solid var(--line); }
+.gtable td { text-align: right; padding: 8px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.gtable th:first-child, .gtable td:first-child { text-align: left; padding-left: 0; }
+.gtable td:first-child { white-space: normal; overflow-wrap: anywhere; min-width: 9em; }
+.gtable tr:last-child td { border-bottom: 0; }
+#g-body { display: grid; gap: 14px; }

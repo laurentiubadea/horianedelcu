@@ -90,6 +90,7 @@ Secțiunea „Antrenează-te cu Horia” (`#antrenamente`) are un formular cu ni
 
 - **Cereri**: filtre, butoane WhatsApp / Sună / Email, status (Nouă, Contactat, Programat, Închis), notă internă, ștergere la cerere.
 - **Trafic**: vizitatori, pagini, cereri și mesaje pe 7/30/90 de zile, plus sursele, țările, dispozitivele, paginile și limba.
+- **Google**: din Search Console, pe 7/28/90 de zile: clicuri, afișări, rata de click, poziția medie, afișările pe zi, căutările cu care oamenii găsesc site-ul și paginile lor. Până la conectare, tab-ul arată „Neconectat”.
 - **Setări**: notificări push pe dispozitivul curent, starea fiecărui canal, ieșire din cont.
 
 Conturile sunt în variabila `ADMIN_USERS`. Un cont nou sau o parolă nouă: `node scripts/admin-user.mjs <utilizator> [parolă]`, apoi actualizezi `ADMIN_USERS` în Vercel și faci redeploy. Sesiunea ține 180 de zile. Aplicația de pe ecranul principal are login separat de Safari.
@@ -106,8 +107,20 @@ Variabilele din Vercel (Settings → Environment Variables):
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | cheile pentru notificările push |
 | `SMTP_USER`, `SMTP_PASS` (opțional `SMTP_HOST`, `SMTP_PORT`, `NOTIFY_EMAIL`) | trimiterea emailurilor din contact@ (parolă de aplicație din Zoho) |
 | `CALLMEBOT_PHONE`, `CALLMEBOT_APIKEY` | WhatsApp; pentru mai mulți destinatari, valori separate prin virgulă, în aceeași ordine |
+| `GSC_CREDENTIALS` (opțional `GSC_SITE`, implicit `sc-domain:horianedelcu.com`) | cheia JSON a contului de serviciu Google care citește Search Console (ca text sau base64) |
 
 Activarea CallMeBot se face o singură dată, de pe telefonul care primește mesajele: adaugi numărul CallMeBot în agendă și îi trimiți pe WhatsApp mesajul de activare din instrucțiunile de pe callmebot.com. Răspunsul conține cheia (apikey).
+
+### Google Search Console
+
+Tab-ul Google citește datele printr-un cont de serviciu Google cu acces doar de citire (`api/_lib/gsc.js`, fără biblioteci externe). Răspunsul stă 3 ore în Redis. Pași, o singură dată:
+
+1. În Search Console adaugi proprietatea de tip **Domeniu** `horianedelcu.com`. Înregistrarea TXT de verificare se pune în DNS-ul din Vercel (`vercel dns add horianedelcu.com @ TXT "google-site-verification=…"`), apoi apeși Verifică. Tot acolo trimiți `https://horianedelcu.com/sitemap.xml`.
+2. În Google Cloud, într-un proiect cu **Google Search Console API** activat: IAM → Service Accounts → cont nou, **fără niciun rol**, apoi Keys → Add key → JSON.
+3. În Search Console → Setări → Utilizatori și permisiuni adaugi emailul contului de serviciu (`…@….iam.gserviceaccount.com`) cu permisiunea **Restricționat**.
+4. Pui conținutul JSON-ului în Vercel ca `GSC_CREDENTIALS` (Production și Preview, marcat Sensitive) și faci redeploy.
+
+Dacă tab-ul arată o eroare, mesajul spune care pas lipsește (acces, cheie sau proprietate).
 
 ## Publicare și domeniu
 

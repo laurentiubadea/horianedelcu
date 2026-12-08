@@ -28,7 +28,8 @@
   // +40733222111 → +40 733 222 111 (restul numerelor rămân cum au venit)
   const phone = (p) => String(p || '').replace(/^\+40(\d{3})(\d{3})(\d{3})$/, '+40 $1 $2 $3');
 
-  const state = { me: null, items: [], filter: 'open', loadedAt: 0, days: 30, stats: null };
+  const state = { me: null, items: [], filter: 'open', loadedAt: 0, days: 30, stats: null, gdays: 28, seo: null };
+  const ALL_VIEWS = ['requests', 'stats', 'google', 'settings'];
 
   /* ---------- API ---------- */
   async function api(op, data, query = '') {
@@ -52,13 +53,13 @@
   }
 
   /* ---------- Navigare ---------- */
-  const VIEWS = { cereri: 'requests', trafic: 'stats', setari: 'settings' };
+  const VIEWS = { cereri: 'requests', trafic: 'stats', google: 'google', setari: 'settings' };
   function route() {
     if (!state.me) return;
     const h = location.hash.slice(1);
     const deep = h.match(/^r=([a-z0-9]+)$/);
     const view = deep ? 'requests' : VIEWS[h] || 'requests';
-    for (const v of ['requests', 'stats', 'settings']) $(`#v-${v}`).hidden = v !== view;
+    for (const v of ALL_VIEWS) $(`#v-${v}`).hidden = v !== view;
     for (const a of document.querySelectorAll('.tabs a')) {
       if (a.dataset.view === view) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
@@ -68,6 +69,7 @@
       else if (Date.now() - state.loadedAt > 20000) loadRequests();
     }
     if (view === 'stats') loadStats();
+    if (view === 'google') loadSeo();
     if (view === 'settings') renderSettings();
     window.scrollTo(0, 0);
   }
@@ -78,7 +80,7 @@
     $('#boot').hidden = true;
     $('#tabs').hidden = true;
     $('#who').textContent = '';
-    for (const v of ['requests', 'stats', 'settings']) $(`#v-${v}`).hidden = true;
+    for (const v of ALL_VIEWS) $(`#v-${v}`).hidden = true;
     $('#v-login').hidden = false;
     setTimeout(() => $('#login [name=user]').focus(), 50);
   }
@@ -301,7 +303,7 @@
   try { regionNames = new Intl.DisplayNames(['ro'], { type: 'region' }); } catch {}
   const flag = (cc) => (/^[A-Z]{2}$/.test(cc) ? String.fromCodePoint(...[...cc].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65)) : '🌐');
   const country = (cc) => (cc === '??' ? 'Necunoscut' : `${flag(cc)} ${regionNames?.of(cc) || cc}`);
-  const page = (p) => ({ '/': 'Acasă (RO)', '/en': 'Home (EN)' })[p] || p;
+  const page = (p) => ({ '/': 'Acasă (RO)', '/en': 'Home (EN)', '/antrenamente': 'Lecții (RO)', '/en/training': 'Lessons (EN)' })[p] || p;
   const lang = (l) => ({ ro: 'Română', en: 'Engleză' })[l] || l;
 
   function renderStats() {
@@ -335,15 +337,23 @@
     ].join('');
   }
 
-  // Bare verticale, o singură serie (vizitatori pe zi), cu tooltip la atingere/hover
+  // Trafic: vizitatori pe zi
   function drawChart(series) {
-    const el = $('#chart');
+    drawBars($('#chart'), series, {
+      value: (r) => r.uv,
+      label: `Vizitatori pe zi, ultimele ${series.length} zile`,
+      tip: (r) => `<b>${esc(dayLong.format(asDate(r.day)))}</b><br>${nf.format(r.uv)} vizitatori · ${nf.format(r.pv)} pagini${r.training ? `<br>${r.training} ${r.training === 1 ? 'cerere' : 'cereri'} de antrenament` : ''}${r.contact ? `<br>${r.contact} ${r.contact === 1 ? 'mesaj' : 'mesaje'} contact` : ''}`,
+    });
+  }
+
+  // Bare verticale, o singură serie, cu tooltip la atingere/hover
+  function drawBars(el, series, o) {
     const W = el.clientWidth || 600;
     const H = el.clientHeight || 190;
     const pad = { t: 10, r: 4, b: 22, l: 30 };
     const iw = W - pad.l - pad.r;
     const ih = H - pad.t - pad.b;
-    const max = Math.max(...series.map((r) => r.uv), 0);
+    const max = Math.max(...series.map(o.value), 0);
     const step = niceStep(max);
     const top = Math.max(step * Math.ceil(max / step), step);
     const n = series.length;
@@ -357,7 +367,7 @@
 
     const bars = series.map((r, i) => {
       const x = pad.l + i * slot + gap / 2;
-      const h = (r.uv / top) * ih;
+      const h = (o.value(r) / top) * ih;
       const rad = Math.min(4, bw / 2, h);
       // bară cu colțurile de sus rotunjite, ancorată pe axă
       const d = h <= 0 ? '' : `M${x},${pad.t + ih}V${pad.t + ih - h + rad}Q${x},${pad.t + ih - h} ${x + rad},${pad.t + ih - h}H${x + bw - rad}Q${x + bw},${pad.t + ih - h} ${x + bw},${pad.t + ih - h + rad}V${pad.t + ih}Z`;
@@ -366,7 +376,7 @@
     const xl = series.map((r, i) => ((n - 1 - i) % labelEvery === 0
       ? `<text x="${pad.l + i * slot + slot / 2}" y="${H - 6}" text-anchor="middle">${esc(dayFmt.format(asDate(r.day)))}</text>` : '')).join('');
 
-    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Vizitatori pe zi, ultimele ${n} zile">
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.label)}">
   <g class="grid">${ticks.map((v) => `<line x1="${pad.l}" x2="${W - pad.r}" y1="${y(v)}" y2="${y(v)}"/><text x="${pad.l - 6}" y="${y(v) + 4}" text-anchor="end">${nf.format(v)}</text>`).join('')}</g>
   <g>${bars}</g>
   <g class="axis">${xl}</g>
@@ -377,12 +387,12 @@
       const r = series[i];
       el.querySelectorAll('.bar').forEach((b) => b.classList.toggle('dim', Number(b.dataset.i) !== i));
       tip.hidden = false;
-      tip.innerHTML = `<b>${esc(dayLong.format(asDate(r.day)))}</b><br>${nf.format(r.uv)} vizitatori · ${nf.format(r.pv)} pagini${r.training ? `<br>${r.training} ${r.training === 1 ? 'cerere' : 'cereri'} de antrenament` : ''}${r.contact ? `<br>${r.contact} ${r.contact === 1 ? 'mesaj' : 'mesaje'} contact` : ''}`;
+      tip.innerHTML = o.tip(r);
       const cx = pad.l + i * slot + slot / 2;
       const left = Math.min(Math.max(cx, tip.offsetWidth / 2), W - tip.offsetWidth / 2);
       tip.style.left = `${left}px`;
       // deasupra barei; dacă bara e aproape de margine, tooltip-ul rămâne în interiorul graficului
-      tip.style.top = `${Math.max(y(r.uv), tip.offsetHeight + 6)}px`;
+      tip.style.top = `${Math.max(y(o.value(r)), tip.offsetHeight + 6)}px`;
     };
     const hide = () => {
       tip.hidden = true;
@@ -407,8 +417,87 @@
   let resizeT;
   window.addEventListener('resize', () => {
     clearTimeout(resizeT);
-    resizeT = setTimeout(() => { if (state.stats && !$('#v-stats').hidden) drawChart(state.stats.series); }, 150);
+    resizeT = setTimeout(() => {
+      if (state.stats && !$('#v-stats').hidden) drawChart(state.stats.series);
+      if (state.seo?.series && !$('#v-google').hidden) drawSeoChart(state.seo.series);
+    }, 150);
   });
+
+  /* ---------- Google (Search Console) ---------- */
+  async function loadSeo() {
+    try {
+      state.seo = await api('seo', undefined, `&days=${state.gdays}`);
+      renderSeo();
+    } catch (e) {
+      if (e.message !== 'auth') $('#g-body').innerHTML = '<div class="card"><p class="muted">Nu s-au putut încărca datele Google. Încearcă din nou mai târziu.</p></div>';
+    }
+  }
+
+  $('#g-range').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-days]');
+    if (!b) return;
+    state.gdays = Number(b.dataset.days);
+    for (const x of $('#g-range').children) x.setAttribute('aria-pressed', x === b);
+    loadSeo();
+  });
+
+  const pct = new Intl.NumberFormat('ro-RO', { maximumFractionDigits: 1 });
+  const pos = (p) => (p == null ? '–' : pct.format(p));
+  // https://horianedelcu.com/antrenamente → /antrenamente (apoi numele paginii, dacă îl știm)
+  const gPage = (u) => { try { return page(new URL(u).pathname.replace(/\/$/, '') || '/'); } catch { return u; } };
+
+  function drawSeoChart(series) {
+    drawBars($('#g-chart'), series, {
+      value: (r) => r.impressions,
+      label: `Afișări în Google pe zi, ultimele ${series.length} zile`,
+      tip: (r) => `<b>${esc(dayLong.format(asDate(r.day)))}</b><br>${nf.format(r.impressions)} afișări · ${nf.format(r.clicks)} ${r.clicks === 1 ? 'click' : 'clicuri'}${r.position != null ? `<br>poziția medie ${pos(r.position)}` : ''}`,
+    });
+  }
+
+  function renderSeo() {
+    const s = state.seo;
+    const body = $('#g-body');
+    if (!s.connected) {
+      body.innerHTML = `<div class="card"><h2>Neconectat</h2><p class="muted">Search Console nu e legat încă de dashboard. După ce e conectat (pașii sunt în README, la „Google Search Console”), aici apar căutările cu care oamenii găsesc site-ul pe Google.</p></div>`;
+      return;
+    }
+    if (s.error) {
+      const why = {
+        access: 'Contul de serviciu nu are acces la proprietate: trebuie adăugat ca utilizator în Search Console (Setări → Utilizatori și permisiuni).',
+        site: 'Proprietatea din GSC_SITE nu există în Search Console.',
+        auth: 'Cheia contului de serviciu (GSC_CREDENTIALS) nu e bună sau a fost ștearsă.',
+        config: 'GSC_CREDENTIALS nu are formatul unei chei JSON de cont de serviciu.',
+      }[s.error] || 'Google nu a răspuns. Mai încearcă peste câteva minute.';
+      body.innerHTML = `<div class="card"><h2>Nu pot citi datele</h2><p class="muted">${esc(why)}</p></div>`;
+      return;
+    }
+    const t = s.totals;
+    const table = (rows, first, fmt) => (rows.length
+      ? `<div class="scroll"><table class="gtable"><thead><tr><th>${first}</th><th>Clicuri</th><th>Afișări</th><th>Poz.</th></tr></thead><tbody>${
+        rows.map((r) => `<tr><td>${esc(fmt(r.key))}</td><td>${nf.format(r.clicks)}</td><td>${nf.format(r.impressions)}</td><td>${pos(r.position)}</td></tr>`).join('')
+      }</tbody></table></div>`
+      : '<p class="muted small">Încă nu sunt date pentru perioada asta.</p>');
+    body.innerHTML = `
+      <div class="kpis">
+        <div class="kpi"><b>${nf.format(t.clicks)}</b><span>Clicuri din Google</span></div>
+        <div class="kpi"><b>${nf.format(t.impressions)}</b><span>Afișări în rezultate</span></div>
+        <div class="kpi"><b>${pct.format(t.ctr)}%</b><span>Rata de click (CTR)</span></div>
+        <div class="kpi"><b>${pos(t.position)}</b><span>Poziția medie</span></div>
+      </div>
+      <div class="card">
+        <h2>Afișări în Google pe zi</h2>
+        <div class="chart" id="g-chart"></div>
+        <details class="table-view">
+          <summary>Vezi ca tabel</summary>
+          <div class="scroll"><table><thead><tr><th>Zi</th><th>Afișări</th><th>Clicuri</th><th>Poz.</th></tr></thead><tbody>${
+            [...s.series].reverse().map((r) => `<tr><td>${esc(dayFmt.format(asDate(r.day)))}</td><td>${r.impressions}</td><td>${r.clicks}</td><td>${pos(r.position)}</td></tr>`).join('')
+          }</tbody></table></div>
+        </details>
+      </div>
+      <div class="card"><h2>Ce caută oamenii</h2>${table(s.queries, 'Căutare', (k) => k)}</div>
+      <div class="card"><h2>Pagini</h2>${table(s.pages, 'Pagină', gPage)}</div>`;
+    drawSeoChart(s.series);
+  }
 
   /* ---------- Notificări push ---------- */
   const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
