@@ -126,6 +126,10 @@ Tab-ul Google citește datele printr-un cont de serviciu Google cu acces doar de
 
 Dacă tab-ul arată o eroare, mesajul spune care pas lipsește (acces, cheie sau proprietate).
 
+**Cum e conectat acum (8 decembrie 2026):** contul de serviciu `horianedelcu-gsc@scanverto.iam.gserviceaccount.com`, din proiectul Google Cloud scanverto. Nu are niciun rol în Google Cloud. Pasul 3 nu a mers, din cauza unui bug Google: conturile de serviciu noi primesc „e-mailul nu a fost găsit”. De aceea contul s-a verificat singur ca **proprietar** al domeniului, prin Site Verification API, cu metoda DNS_TXT, apoi a adăugat proprietatea `sc-domain:horianedelcu.com`.
+
+În DNS stau acum două înregistrări TXT `google-site-verification=…`: una pentru contul lui Laurențiu, una pentru contul de serviciu. **Nu le șterge:** Google reverifică periodic, iar fără ele se pierde accesul. Contul de serviciu se poate scoate oricând din Search Console → Setări → Utilizatori și permisiuni.
+
 ## Publicare și domeniu
 
 - Codul stă pe GitHub, în `laurentiubadea/horianedelcu`, legat de proiectul Vercel `horianedelcu`. Orice push pe `main` publică site-ul, inclusiv commit-urile zilnice ale robotului de statistici.
