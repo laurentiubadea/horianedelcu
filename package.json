@@ -1,0 +1,13 @@
+{
+  "name": "horia-nedelcu-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "update-stats": "node scripts/update-stats.mjs",
+    "seo": "node scripts/build-seo.mjs",
+    "dev": "npx --yes serve public -l 4321"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.2"
+  }
+}

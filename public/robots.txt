@@ -1,0 +1,5 @@
+# Toți roboții (motoare de căutare și asistenți AI) au acces la tot site-ul.
+User-agent: *
+Allow: /
+
+Sitemap: https://horianedelcu.com/sitemap.xml

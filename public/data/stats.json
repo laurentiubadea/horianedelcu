@@ -1,0 +1,913 @@
+{
+  "sources": {
+    "fip": "https://www.padelfip.com/player/horia-vladimir-nedelcu/",
+    "rpt": "https://www.padeltour.ro/horia",
+    "podium": "https://www.padeltour.ro/clasamente?d=Masculin%201"
+  },
+  "rpt": {
+    "url": "https://www.padeltour.ro/horia",
+    "mainDivision": "Masculin 1",
+    "rank": 1,
+    "points": 6800,
+    "totalPoints": 9726,
+    "tournamentsPlayed": 10,
+    "wins": 58,
+    "losses": 5,
+    "winRate": 92,
+    "level": 11.29,
+    "titles": {
+      "gold": 12,
+      "silver": 0,
+      "bronze": 3
+    },
+    "recentTitles": [
+      {
+        "tournament": "IN7 Club Sibiu - Master Finals",
+        "division": "Masculin 1"
+      },
+      {
+        "tournament": "Padel Palace - Major",
+        "division": "Masculin 1"
+      },
+      {
+        "tournament": "Padel Zone Oradea - Grand Open",
+        "division": "Mixt 1"
+      },
+      {
+        "tournament": "Elite Padel - Major",
+        "division": "Masculin 1"
+      },
+      {
+        "tournament": "Elite Padel - Major",
+        "division": "Mixt 1"
+      }
+    ],
+    "divisions": [
+      {
+        "rank": 1,
+        "division": "Masculin 1",
+        "tournaments": 11,
+        "points": 6800
+      },
+      {
+        "rank": 6,
+        "division": "Mixt 1",
+        "tournaments": 5,
+        "points": 2926
+      }
+    ],
+    "form": {
+      "won": 10,
+      "lost": 0,
+      "sequence": [
+        "W",
+        "W",
+        "W",
+        "W",
+        "W",
+        "W",
+        "W",
+        "W",
+        "W",
+        "W"
+      ],
+      "matches": [
+        {
+          "win": true,
+          "score": "6-2 6-4",
+          "vs": "Rikardson Jesper / Alexandru Hering",
+          "tournament": "Padel Palace - Major",
+          "date": "2026-11-20"
+        },
+        {
+          "win": true,
+          "score": "6-4 6-1",
+          "vs": "Patric Dobra / Bristan Bogdan",
+          "tournament": "Padel Palace - Major",
+          "date": "2026-11-20"
+        },
+        {
+          "win": true,
+          "score": "6-4 7-5",
+          "vs": "Șciuca Vitalie / Tropin Cătălin",
+          "tournament": "Padel Palace - Major",
+          "date": "2026-11-21"
+        },
+        {
+          "win": true,
+          "score": "6-0 7-5",
+          "vs": "Alex Dumitru / Dinu Serbanescu",
+          "tournament": "Padel Palace - Major",
+          "date": "2026-11-21"
+        },
+        {
+          "win": true,
+          "score": "6-1 6-3",
+          "vs": "Alex Carpen / Dan Tomescu",
+          "tournament": "Padel Palace - Major",
+          "date": "2026-11-22"
+        },
+        {
+          "win": true,
+          "score": "6-2 7-6",
+          "vs": "Robert Coman / Armand Baboian",
+          "tournament": "IN7 Club Sibiu - Master Finals",
+          "date": "2026-12-04"
+        },
+        {
+          "win": true,
+          "score": "6-1 6-0",
+          "vs": "David Alexandru Udrescu / Mihnea Ghiurca",
+          "tournament": "IN7 Club Sibiu - Master Finals",
+          "date": "2026-12-05"
+        },
+        {
+          "win": true,
+          "score": "6-4 7-5",
+          "vs": "Dinu Serbanescu / Alex Dumitru",
+          "tournament": "IN7 Club Sibiu - Master Finals",
+          "date": "2026-12-05"
+        },
+        {
+          "win": true,
+          "score": "6-2 7-6",
+          "vs": "Mihnea Zaharia / Dan Tomescu",
+          "tournament": "IN7 Club Sibiu - Master Finals",
+          "date": "2026-12-06"
+        },
+        {
+          "win": true,
+          "score": "7-5 6-3",
+          "vs": "Robert Coman / Armand Baboian",
+          "tournament": "IN7 Club Sibiu - Master Finals",
+          "date": "2026-12-06"
+        }
+      ]
+    },
+    "sets": {
+      "rate": 92,
+      "won": 110,
+      "lost": 10
+    },
+    "divisionRecords": [
+      {
+        "division": "Masculin 1",
+        "won": 46,
+        "lost": 3,
+        "rate": 94
+      },
+      {
+        "division": "Mixt 1",
+        "won": 12,
+        "lost": 2,
+        "rate": 86
+      }
+    ],
+    "results": [
+      {
+        "tournament": "IN7 Club Sibiu - Master Finals",
+        "division": "Masculin 1",
+        "partner": "Mocanu Denis",
+        "date": "2026-12-04",
+        "result": "Câștigător",
+        "place": 1,
+        "placeTo": null,
+        "points": 1000
+      },
+      {
+        "tournament": "Padel Palace - Major",
+        "division": "Masculin 1",
+        "partner": "Alfonso Monteagudo Malbastre",
+        "date": "2026-11-19",
+        "result": "Câștigător",
+        "place": 1,
+        "placeTo": null,
+        "points": 1000
+      },
+      {
+        "tournament": "Padel Zone Oradea - Grand Open",
+        "division": "Mixt 1",
+        "partner": "Lucia Rosa Vadillo",
+        "date": "2026-11-13",
+        "result": "Câștigător",
+        "place": 1,
+        "placeTo": null,
+        "points": 600
+      },
+      {
+        "tournament": "Padel Zone Oradea - Grand Open",
+        "division": "Masculin 1",
+        "partner": "Mateusz Lipiński",
+        "date": "2026-11-13",
+        "result": "Locul 3",
+        "place": 3,
+        "placeTo": null,
+        "points": 300
+      },
+      {
+        "tournament": "Elite Padel - Major",
+        "division": "Masculin 1",
+        "partner": "Mihnea Zaharia",
+        "date": "2026-08-13",
+        "result": "Câștigător",
+        "place": 1,
+        "placeTo": null,
+        "points": 1000
+      },
+      {
+        "tournament": "Elite Padel - Major",
+        "division": "Mixt 1",
+        "partner": "Cristina Aiello",
+        "date": "2026-08-13",
+        "result": "Câștigător",
+        "place": 1,
+        "placeTo": null,
+        "points": 1000
+      },
+      {
+        "tournament": "Volia Padel - Grand Open",
+        "division": "Masculin 1",
+        "partner": "Mihnea Zaharia",
+        "date": "2026-07-24",
+        "result": "Câștigător",
+        "place": 1,
+        "placeTo": null,
+        "points": 600
+      },
+      {
+        "tournament": "Elite Padel - Grand Open",
+        "division": "Masculin 1",
+        "partner": "Voina Bogdan",
+        "date": "2026-06-05",
+        "result": "Câștigător",
+        "place": 1,
+        "placeTo": null,
+        "points": 600
+      },
+      {
+        "tournament": "Padel Zone Oradea - Grand Open",
+        "division": "Masculin 1",
+        "partner": "Mihnea Zaharia",
+        "date": "2026-03-20",
+        "result": "Câștigător",
+        "place": 1,
+        "placeTo": null,
+        "points": 600
+      },
+      {
+        "tournament": "SMASH Sports Center - Grand Open",
+        "division": "Masculin 1",
+        "partner": "Dinu Serbanescu",
+        "date": "2026-02-20",
+        "result": "Locul 3",
+        "place": 3,
+        "placeTo": null,
+        "points": 300
+      },
+      {
+        "tournament": "SMASH Sports Center - Grand Open",
+        "division": "Mixt 1",
+        "partner": "Bodescu Anamaria",
+        "date": "2026-02-20",
+        "result": "Locurile 9–16",
+        "place": 9,
+        "placeTo": 16,
+        "points": 126
+      },
+      {
+        "tournament": "Magic Smash Club - Grand Open",
+        "division": "Masculin 1",
+        "partner": "Dinu Serbanescu",
+        "date": "2026-02-06",
+        "result": "Locul 3",
+        "place": 3,
+        "placeTo": null,
+        "points": 300
+      },
+      {
+        "tournament": "Magic Smash Club - Grand Open",
+        "division": "Mixt 1",
+        "partner": "Elisa Săraru",
+        "date": "2026-02-06",
+        "result": "Câștigător",
+        "place": 1,
+        "placeTo": null,
+        "points": 600
+      },
+      {
+        "tournament": "Elite Padel - Open",
+        "division": "Masculin 1",
+        "partner": "Dinu Serbanescu",
+        "date": "2026-01-30",
+        "result": "Câștigător",
+        "place": 1,
+        "placeTo": null,
+        "points": 500
+      }
+    ]
+  },
+  "history": [
+    {
+      "date": "2026-12-08",
+      "fipRank": 477,
+      "fipPoints": 60,
+      "rptRank": 1,
+      "rptPoints": 6800
+    }
+  ],
+  "updatedAt": "2026-12-08T14:23:12.397Z",
+  "fip": {
+    "url": "https://www.padelfip.com/player/horia-vladimir-nedelcu/",
+    "rankDate": "2026-12-07",
+    "rank": 477,
+    "move": 2,
+    "points": 60,
+    "season": {
+      "year": 2026,
+      "bestRank": 475,
+      "won": 9,
+      "lost": 12,
+      "race": 474
+    },
+    "career": {
+      "bestRank": 475,
+      "won": 13,
+      "lost": 17
+    },
+    "partner": {
+      "name": "Benjamin Dufour",
+      "country": "FRA"
+    },
+    "tournaments": [
+      {
+        "location": "AYIA NAPA",
+        "name": "FIP BRONZE CYPRUS IV",
+        "category": "FIP BRONZE",
+        "date": "2026-11-05",
+        "round": "R16",
+        "points": 5
+      },
+      {
+        "location": "DUBAI",
+        "name": "FIP SILVER DAMAC DUBAI II",
+        "category": "FIP SILVER",
+        "date": "2026-10-27",
+        "round": "R16",
+        "points": 8
+      },
+      {
+        "location": "TUNIS",
+        "name": "FIP BRONZE TUNISIA II",
+        "category": "FIP BRONZE",
+        "date": "2026-09-30",
+        "round": "R16",
+        "points": 5
+      },
+      {
+        "location": "BUDAPEST",
+        "name": "FIP SILVER BUDAPEST OPEN II",
+        "category": "FIP SILVER",
+        "date": "2026-09-16",
+        "round": "R32",
+        "points": 5
+      },
+      {
+        "location": "BUCHAREST",
+        "name": "FIP GOLD BUCHAREST",
+        "category": "FIP GOLD",
+        "date": "2026-09-08",
+        "round": "R32",
+        "points": 8
+      },
+      {
+        "location": "BELGRADE",
+        "name": "FIP GOLD BELGRADE",
+        "category": "FIP GOLD",
+        "date": "2026-08-24",
+        "round": "Q2",
+        "points": 3
+      },
+      {
+        "location": "PEMBROKE",
+        "name": "FIP BRONZE PEMBROKE",
+        "category": "FIP BRONZE",
+        "date": "2026-05-28",
+        "round": "R32",
+        "points": 3
+      },
+      {
+        "location": "LONDON",
+        "name": "FIP SILVER HOP LONDON PADEL OPEN 2026",
+        "category": "FIP SILVER",
+        "date": "2026-05-20",
+        "round": "R32",
+        "points": 6
+      },
+      {
+        "location": "TIMISOARA",
+        "name": "FIP SILVER TIMISOARA",
+        "category": "FIP SILVER",
+        "date": "2026-05-14",
+        "round": "R16",
+        "points": 8
+      },
+      {
+        "location": "PRISHTINA",
+        "name": "FIP BRONZE PRISHTINA",
+        "category": "FIP BRONZE",
+        "date": "2026-05-07",
+        "round": "R32",
+        "points": 3
+      },
+      {
+        "location": "AYIA NAPA",
+        "name": "FIP SILVER CYPRUS I",
+        "category": "FIP SILVER",
+        "date": "2026-04-30",
+        "round": "R32",
+        "points": 6
+      }
+    ],
+    "rankHistory": [
+      {
+        "date": "2025-03-31",
+        "rank": 1938,
+        "points": 0
+      },
+      {
+        "date": "2025-04-07",
+        "rank": 1944,
+        "points": 0
+      },
+      {
+        "date": "2025-04-14",
+        "rank": 2026,
+        "points": 0
+      },
+      {
+        "date": "2025-04-21",
+        "rank": 2117,
+        "points": 0
+      },
+      {
+        "date": "2025-04-28",
+        "rank": 2144,
+        "points": 0
+      },
+      {
+        "date": "2025-05-05",
+        "rank": 2118,
+        "points": 0
+      },
+      {
+        "date": "2025-05-12",
+        "rank": 2162,
+        "points": 0
+      },
+      {
+        "date": "2025-05-19",
+        "rank": 2245,
+        "points": 0
+      },
+      {
+        "date": "2025-05-26",
+        "rank": 2266,
+        "points": 0
+      },
+      {
+        "date": "2025-06-02",
+        "rank": 1707,
+        "points": 2
+      },
+      {
+        "date": "2025-06-09",
+        "rank": 1718,
+        "points": 2
+      },
+      {
+        "date": "2025-06-16",
+        "rank": 1764,
+        "points": 2
+      },
+      {
+        "date": "2025-06-23",
+        "rank": 1795,
+        "points": 2
+      },
+      {
+        "date": "2025-06-30",
+        "rank": 1809,
+        "points": 2
+      },
+      {
+        "date": "2025-07-07",
+        "rank": 1831,
+        "points": 2
+      },
+      {
+        "date": "2025-07-14",
+        "rank": 1855,
+        "points": 2
+      },
+      {
+        "date": "2025-07-21",
+        "rank": 1877,
+        "points": 2
+      },
+      {
+        "date": "2025-07-28",
+        "rank": 1886,
+        "points": 2
+      },
+      {
+        "date": "2025-08-04",
+        "rank": 1895,
+        "points": 2
+      },
+      {
+        "date": "2025-08-11",
+        "rank": 1917,
+        "points": 2
+      },
+      {
+        "date": "2025-08-18",
+        "rank": 1921,
+        "points": 2
+      },
+      {
+        "date": "2025-08-25",
+        "rank": 1921,
+        "points": 2
+      },
+      {
+        "date": "2025-09-01",
+        "rank": 1949,
+        "points": 2
+      },
+      {
+        "date": "2025-09-08",
+        "rank": 1959,
+        "points": 2
+      },
+      {
+        "date": "2025-09-15",
+        "rank": 1976,
+        "points": 2
+      },
+      {
+        "date": "2025-09-22",
+        "rank": 1986,
+        "points": 2
+      },
+      {
+        "date": "2025-09-29",
+        "rank": 2065,
+        "points": 2
+      },
+      {
+        "date": "2025-10-06",
+        "rank": 2133,
+        "points": 2
+      },
+      {
+        "date": "2025-10-13",
+        "rank": 2212,
+        "points": 2
+      },
+      {
+        "date": "2025-10-20",
+        "rank": 1509,
+        "points": 5
+      },
+      {
+        "date": "2025-10-27",
+        "rank": 1071,
+        "points": 11
+      },
+      {
+        "date": "2025-11-03",
+        "rank": 1090,
+        "points": 11
+      },
+      {
+        "date": "2025-11-10",
+        "rank": 1092,
+        "points": 11
+      },
+      {
+        "date": "2025-11-17",
+        "rank": 1093,
+        "points": 11
+      },
+      {
+        "date": "2025-11-24",
+        "rank": 1087,
+        "points": 11
+      },
+      {
+        "date": "2025-12-01",
+        "rank": 1101,
+        "points": 11
+      },
+      {
+        "date": "2025-12-08",
+        "rank": 1098,
+        "points": 11
+      },
+      {
+        "date": "2025-12-15",
+        "rank": 1098,
+        "points": 11
+      },
+      {
+        "date": "2025-12-22",
+        "rank": 1098,
+        "points": 11
+      },
+      {
+        "date": "2025-12-29",
+        "rank": 1098,
+        "points": 11
+      },
+      {
+        "date": "2026-01-05",
+        "rank": 1157,
+        "points": 11
+      },
+      {
+        "date": "2026-01-12",
+        "rank": 1161,
+        "points": 11
+      },
+      {
+        "date": "2026-01-19",
+        "rank": 1174,
+        "points": 11
+      },
+      {
+        "date": "2026-01-26",
+        "rank": 1175,
+        "points": 11
+      },
+      {
+        "date": "2026-02-02",
+        "rank": 1166,
+        "points": 11
+      },
+      {
+        "date": "2026-02-09",
+        "rank": 1181,
+        "points": 11
+      },
+      {
+        "date": "2026-02-16",
+        "rank": 1190,
+        "points": 11
+      },
+      {
+        "date": "2026-02-23",
+        "rank": 1178,
+        "points": 11
+      },
+      {
+        "date": "2026-03-02",
+        "rank": 1167,
+        "points": 11
+      },
+      {
+        "date": "2026-03-09",
+        "rank": 1170,
+        "points": 11
+      },
+      {
+        "date": "2026-03-16",
+        "rank": 1161,
+        "points": 11
+      },
+      {
+        "date": "2026-03-23",
+        "rank": 1167,
+        "points": 11
+      },
+      {
+        "date": "2026-03-30",
+        "rank": 1171,
+        "points": 11
+      },
+      {
+        "date": "2026-04-06",
+        "rank": 1198,
+        "points": 11
+      },
+      {
+        "date": "2026-04-13",
+        "rank": 1180,
+        "points": 11
+      },
+      {
+        "date": "2026-04-20",
+        "rank": 1178,
+        "points": 11
+      },
+      {
+        "date": "2026-04-27",
+        "rank": 1178,
+        "points": 11
+      },
+      {
+        "date": "2026-05-04",
+        "rank": 941,
+        "points": 17
+      },
+      {
+        "date": "2026-05-11",
+        "rank": 878,
+        "points": 20
+      },
+      {
+        "date": "2026-05-18",
+        "rank": 730,
+        "points": 28
+      },
+      {
+        "date": "2026-05-25",
+        "rank": 659,
+        "points": 34
+      },
+      {
+        "date": "2026-06-01",
+        "rank": 654,
+        "points": 35
+      },
+      {
+        "date": "2026-06-08",
+        "rank": 662,
+        "points": 35
+      },
+      {
+        "date": "2026-06-15",
+        "rank": 653,
+        "points": 35
+      },
+      {
+        "date": "2026-06-22",
+        "rank": 647,
+        "points": 35
+      },
+      {
+        "date": "2026-06-29",
+        "rank": 650,
+        "points": 35
+      },
+      {
+        "date": "2026-07-06",
+        "rank": 643,
+        "points": 35
+      },
+      {
+        "date": "2026-07-13",
+        "rank": 649,
+        "points": 35
+      },
+      {
+        "date": "2026-07-20",
+        "rank": 642,
+        "points": 35
+      },
+      {
+        "date": "2026-07-27",
+        "rank": 654,
+        "points": 35
+      },
+      {
+        "date": "2026-08-03",
+        "rank": 664,
+        "points": 35
+      },
+      {
+        "date": "2026-08-10",
+        "rank": 657,
+        "points": 35
+      },
+      {
+        "date": "2026-08-17",
+        "rank": 659,
+        "points": 35
+      },
+      {
+        "date": "2026-08-24",
+        "rank": 659,
+        "points": 35
+      },
+      {
+        "date": "2026-08-31",
+        "rank": 625,
+        "points": 38
+      },
+      {
+        "date": "2026-09-07",
+        "rank": 628,
+        "points": 38
+      },
+      {
+        "date": "2026-09-14",
+        "rank": 566,
+        "points": 46
+      },
+      {
+        "date": "2026-09-21",
+        "rank": 541,
+        "points": 51
+      },
+      {
+        "date": "2026-09-28",
+        "rank": 537,
+        "points": 51
+      },
+      {
+        "date": "2026-10-05",
+        "rank": 513,
+        "points": 56
+      },
+      {
+        "date": "2026-10-12",
+        "rank": 505,
+        "points": 56
+      },
+      {
+        "date": "2026-10-19",
+        "rank": 529,
+        "points": 53
+      },
+      {
+        "date": "2026-10-26",
+        "rank": 573,
+        "points": 47
+      },
+      {
+        "date": "2026-11-02",
+        "rank": 517,
+        "points": 55
+      },
+      {
+        "date": "2026-11-09",
+        "rank": 476,
+        "points": 60
+      },
+      {
+        "date": "2026-11-16",
+        "rank": 475,
+        "points": 60
+      },
+      {
+        "date": "2026-11-23",
+        "rank": 486,
+        "points": 60
+      },
+      {
+        "date": "2026-11-30",
+        "rank": 479,
+        "points": 60
+      },
+      {
+        "date": "2026-12-07",
+        "rank": 477,
+        "points": 60
+      }
+    ],
+    "bestRankEver": 475
+  },
+  "podium": {
+    "division": "Masculin 1",
+    "url": "https://www.padeltour.ro/clasamente?d=Masculin%201",
+    "top": [
+      {
+        "rank": 1,
+        "name": "Nedelcu Horia",
+        "country": "RO",
+        "club": "Magic Smash Club",
+        "tournaments": 11,
+        "points": 6800,
+        "isHoria": true
+      },
+      {
+        "rank": 2,
+        "name": "Mocanu Denis",
+        "country": "RO",
+        "club": "SMASH Sports Center",
+        "tournaments": 10,
+        "points": 4940,
+        "isHoria": false
+      },
+      {
+        "rank": 3,
+        "name": "Mihnea Zaharia",
+        "country": "RO",
+        "club": "Magic Smash Club",
+        "tournaments": 9,
+        "points": 4698,
+        "isHoria": false
+      }
+    ]
+  }
+}

@@ -1,0 +1,43 @@
+name: Actualizează statisticile
+
+on:
+  schedule:
+    - cron: '0 5 * * *'   # zilnic la 05:00 UTC (07:00–08:00 ora României)
+  workflow_dispatch: {}   # buton „Run workflow” pentru rulare manuală
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-stats
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+
+      - name: Trage datele din FIP și Padel Tour (+ podium, coperte reel noi, SEO)
+        run: node scripts/update-stats.mjs
+
+      - name: Commit dacă s-a schimbat ceva
+        run: |
+          git config user.name  "stats-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data/stats.json public/img/reels public/index.html public/en.html public/sitemap.xml public/robots.txt public/llms.txt
+          if git diff --cached --quiet; then
+            echo "Nimic nou."
+          else
+            git commit -m "Statistici actualizate $(date -u +%Y-%m-%d)"
+            git push
+          fi

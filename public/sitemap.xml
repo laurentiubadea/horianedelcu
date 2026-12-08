@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url>
+    <loc>https://horianedelcu.com/</loc>
+    <lastmod>2026-12-08</lastmod>
+    <xhtml:link rel="alternate" hreflang="ro" href="https://horianedelcu.com/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://horianedelcu.com/en"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://horianedelcu.com/"/>
+    <image:image><image:loc>https://horianedelcu.com/img/hero.webp</image:loc></image:image>
+    <image:image><image:loc>https://horianedelcu.com/img/horia-nedelcu-portret.webp</image:loc></image:image>
+    <image:image><image:loc>https://horianedelcu.com/img/g-volley.webp</image:loc></image:image>
+    <image:image><image:loc>https://horianedelcu.com/img/shoot/horia-nedelcu-cerc-rachete-apex.webp</image:loc></image:image>
+    <image:image><image:loc>https://horianedelcu.com/img/g-ready.webp</image:loc></image:image>
+    <image:image><image:loc>https://horianedelcu.com/img/shoot/horia-nedelcu-patru-rachete-mypadel.webp</image:loc></image:image>
+    <image:image><image:loc>https://horianedelcu.com/img/g-serve.webp</image:loc></image:image>
+    <image:image><image:loc>https://horianedelcu.com/img/g-romania.webp</image:loc></image:image>
+    <image:image><image:loc>https://horianedelcu.com/img/g-london.webp</image:loc></image:image>
+    <image:image><image:loc>https://horianedelcu.com/img/shoot/horia-nedelcu-linia-de-mijloc.webp</image:loc></image:image>
+    <image:image><image:loc>https://horianedelcu.com/img/g-smash.webp</image:loc></image:image>
+    <image:image><image:loc>https://horianedelcu.com/img/shoot/horia-nedelcu-pauza-rachete.webp</image:loc></image:image>
+    <image:image><image:loc>https://horianedelcu.com/img/g-ayianapa.webp</image:loc></image:image>
+    <image:image><image:loc>https://horianedelcu.com/img/g-court.webp</image:loc></image:image>
+    <image:image><image:loc>https://horianedelcu.com/img/shoot/horia-nedelcu-evantai-apex.webp</image:loc></image:image>
+    <image:image><image:loc>https://horianedelcu.com/img/g-interview.webp</image:loc></image:image>
+    <image:image><image:loc>https://horianedelcu.com/img/shoot/rachete-apex-pro-la-fileu.webp</image:loc></image:image>
+    <image:image><image:loc>https://horianedelcu.com/img/shoot/rachete-apex-pro-de-sus.webp</image:loc></image:image>
+    <image:image><image:loc>https://horianedelcu.com/img/shoot/horia-nedelcu-unghi-jos.webp</image:loc></image:image>
+    <image:image><image:loc>https://horianedelcu.com/img/og.jpg</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://horianedelcu.com/en</loc>
+    <lastmod>2026-12-08</lastmod>
+    <xhtml:link rel="alternate" hreflang="ro" href="https://horianedelcu.com/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://horianedelcu.com/en"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://horianedelcu.com/"/>
+  </url>
+</urlset>
