@@ -856,7 +856,9 @@
             <span data-i18n="train.where">Magic Smash Club, Bucharest</span>
           </p>
           <a class="more-link train__more" href="/en/training" data-i18n="train.more">All about the lessons →</a>
+          <button class="btn btn--court train__toggle" type="button" aria-expanded="false" aria-controls="tform-wrap"><span data-i18n="train.open">Request a lesson</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
         </div>
+        <div class="train__drawer" id="tform-wrap"><div class="train__drawer-in">
         <form class="tform" id="tform" method="post" novalidate data-reveal style="--i: 1">
           <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
           <div class="tform__row">
@@ -896,6 +898,7 @@
           <p class="tform__status" id="tform-status" role="status"></p>
           <p class="tform__privacy" data-i18n="tf.privacy">Only Horia’s team sees your details, and we use them only to contact you about training. Requests are deleted after 12 months at most, or whenever you ask.</p>
         </form>
+        </div></div>
       </div>
     </section>
 

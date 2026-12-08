@@ -536,6 +536,22 @@
   // forma recentă are propria apariție (bulinele apar pe rând)
   const formObs = io && new IntersectionObserver((es) => es.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('in'); formObs.unobserve(en.target); } }), { rootMargin: '0px 0px -10% 0px' });
   if (formObs) formObs.observe($('#rpt-form')); else $('#rpt-form').classList.add('in');
+  // ---------- pe telefon formularul de antrenament stă strâns sub „Cere o lecție” (pe desktop e mereu deschis) ----------
+  const trainBox = document.querySelector('.train'), trainBtn = document.querySelector('.train__toggle');
+  if (trainBox && trainBtn) {
+    let shownT;
+    const setTrain = (open) => {
+      trainBox.classList.toggle('is-open', open);
+      trainBtn.setAttribute('aria-expanded', String(open));
+      clearTimeout(shownT);
+      if (open) {
+        document.getElementById('tform')?.classList.add('in');
+        shownT = setTimeout(() => trainBox.classList.add('is-shown'), REDUCE ? 0 : 340);
+      } else trainBox.classList.remove('is-shown');
+    };
+    trainBtn.addEventListener('click', () => setTrain(!trainBox.classList.contains('is-open')));
+    if (location.hash === '#tform') setTrain(true);
+  }
   // podiumul: treptele urcă o singură dată, când ajunge în ecran
   const podObs = !REDUCE && io && new IntersectionObserver((es) => es.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('in'); podObs.unobserve(en.target); } }), { rootMargin: '0px 0px -18% 0px' });
   if (podObs) podObs.observe($('#podium-list')); else $('#podium-list').classList.add('in');

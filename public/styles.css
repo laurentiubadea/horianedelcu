@@ -859,6 +859,20 @@ html.menu-open { overflow: hidden; }
 }
 @media (max-width: 520px) { .tform__row { grid-template-columns: 1fr; } }
 .train__more { display: block; width: fit-content; margin-top: 22px; }
+/* pe telefon formularul stă strâns sub butonul „Cere o lecție” (pe desktop e mereu deschis) */
+.train__toggle { display: none; }
+@media (max-width: 880px) {
+  .train__toggle { display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%; margin-top: 24px; }
+  .train__toggle svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; transition: transform 250ms var(--ease-out); }
+  .train.is-open .train__toggle svg { transform: rotate(180deg); }
+  .train__drawer { display: grid; grid-template-rows: 0fr; visibility: hidden; margin-top: calc(-1 * clamp(36px, 6vw, 88px));
+    transition: grid-template-rows 320ms var(--ease-out), margin-top 320ms var(--ease-out), visibility 0s linear 320ms; }
+  .train__drawer-in { min-height: 0; overflow: hidden; }
+  .train.is-open .train__drawer { grid-template-rows: 1fr; visibility: visible; margin-top: 0;
+    transition: grid-template-rows 320ms var(--ease-out), margin-top 320ms var(--ease-out), visibility 0s; }
+  .train.is-shown .train__drawer-in { overflow: visible; }
+}
+@media (prefers-reduced-motion: reduce) { .train__drawer, .train.is-open .train__drawer, .train__toggle svg { transition: none; } }
 
 /* ---------- pagina /antrenamente ---------- */
 .crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; color: #ffffffb3; }
