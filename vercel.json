@@ -7,9 +7,9 @@
   "cleanUrls": true,
   "redirects": [
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [{ "type": "host", "value": "www.horianedelcu.com" }],
-      "destination": "https://horianedelcu.com/:path*",
+      "destination": "https://horianedelcu.com/$1",
       "permanent": true
     }
   ],
