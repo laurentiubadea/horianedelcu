@@ -56,6 +56,13 @@ După ce site-ul e pe domeniul final, trimite `sitemap.xml` în Google Search Co
 - Formular: Web3Forms (gratuit, 250 de mesaje pe lună). Intri pe https://web3forms.com, introduci adresa de Gmail și primești pe mail o cheie de acces. O treci la `web3formsKey`. Cheia e făcută să fie publică, deci poate sta în cod.
 - Fără cheie, butonul „Trimite” deschide aplicația de email a vizitatorului, cu mesajul gata completat.
 
+## Publicare și domeniu
+
+- Codul stă pe GitHub, în `laurentiubadea/horianedelcu`, legat de proiectul Vercel `horianedelcu`. Orice push pe `main` publică site-ul, inclusiv commit-urile zilnice ale robotului de statistici.
+- Domeniul horianedelcu.com e cumpărat în Vercel, iar DNS-ul tot acolo se administrează (Vercel → Domains).
+- www.horianedelcu.com trimite permanent spre horianedelcu.com, prin regula din `vercel.json`.
+- Adresele `*.vercel.app` (cea temporară și cele de preview) trimit `noindex`, ca Google să nu indexeze copii ale site-ului.
+
 ## Local
 
 ```bash
