@@ -212,6 +212,7 @@
       r?.titles && t('tick.titles', r.titles.gold),
       r?.form && t('tick.form', r.form.won, r.form.lost),
       t('tick.champ'),
+      t('tick.coach'),
       r?.sets && t('tick.sets', r.sets.won, r.sets.lost),
       f && t('tick.fip', n(f.rank)),
     ].filter(Boolean);

@@ -21,6 +21,11 @@ const ARTICLE = {
   date: '2026-10-20',
 };
 const CLUB = { name: 'Magic Smash Club', url: 'https://magicsmash.ro' };
+const COACH = (en) => ({
+  '@type': 'EducationalOccupationalCredential', credentialCategory: 'certificate',
+  name: en ? 'Padel MBA padel coach certification' : 'Certificare de antrenor de padel Padel MBA',
+  recognizedBy: { '@type': 'Organization', name: 'Padel MBA' },
+});
 const PROFILES = {
   fip: 'https://www.padelfip.com/player/horia-vladimir-nedelcu/',
   rpt: 'https://www.padeltour.ro/horia',
@@ -88,11 +93,11 @@ export async function buildSeo() {
       ? `Padel lessons in Bucharest with Horia Nedelcu, ${first ? 'Romania’s No. 1' : T.en['tick.champ']}`
       : `Lecții de padel în București cu Horia Nedelcu, ${first ? 'nr. 1 din România' : champ}`;
     const lpDescription = en
-      ? `Padel lessons at Magic Smash Club in Bucharest with Horia Nedelcu, ${first ? 'Romania’s No. 1 padel player' : `No. ${rpt?.rank} in Romania`} and ${champ}. One-to-one, two players or a group of 3–4, for every level. Request a lesson online in a minute.`
-      : `Lecții de padel la Magic Smash Club din București cu Horia Nedelcu, ${first ? 'numărul 1 la padel în România' : `locul ${rpt?.rank} în România`} și ${champ}. Individual, în doi sau în grup de 3–4, pentru orice nivel. Ceri lecția online într-un minut.`;
+      ? `Padel lessons at Magic Smash Club in Bucharest with Horia Nedelcu, ${first ? 'Romania’s No. 1 padel player' : `No. ${rpt?.rank} in Romania`}, ${champ} and a Padel MBA certified coach. One-to-one, two players or a group of 3–4, for every level.`
+      : `Lecții de padel la Magic Smash Club din București cu Horia Nedelcu, ${first ? 'numărul 1 la padel în România' : `locul ${rpt?.rank} în România`}, ${champ} și antrenor certificat Padel MBA. Individual, în doi sau în grup de 3–4, pentru orice nivel.`;
     const lpLede = first ? T[lang]['lp.lede'] : (en
-      ? `Horia is the 2026 national padel champion and No. ${rpt?.rank} in Romania. He coaches at Magic Smash Club in Bucharest, for every level: from your first rallies to tournament preparation.`
-      : `Horia este campion național de padel în 2026 și locul ${rpt?.rank} în România. Ține lecții la Magic Smash Club din București, pentru orice nivel: de la primele mingi până la pregătirea de turneu.`);
+      ? `Horia is the 2026 national padel champion, No. ${rpt?.rank} in Romania and a Padel MBA certified coach. He coaches at Magic Smash Club in Bucharest, for every level: from your first rallies to tournament preparation.`
+      : `Horia este campion național de padel în 2026, locul ${rpt?.rank} în România și antrenor certificat Padel MBA. Ține lecții la Magic Smash Club din București, pentru orice nivel: de la primele mingi până la pregătirea de turneu.`);
     const lpFaq = HN_LESSONS_FAQ(lang, d);
     return { en, nf, nth, dayLong, title, description, faq, div, lpTitle, lpDescription, lpLede, lpFaq };
   };
@@ -110,7 +115,8 @@ export async function buildSeo() {
       url: URLS.ro,
       image: [`${SITE}/img/horia-nedelcu-portret.webp`, `${SITE}/img/hero.webp`],
       description: l.faq[0]?.a,
-      jobTitle: l.en ? 'Professional padel player' : 'Jucător profesionist de padel',
+      jobTitle: l.en ? ['Professional padel player', 'Padel coach'] : ['Jucător profesionist de padel', 'Antrenor de padel'],
+      hasCredential: COACH(l.en),
       nationality: { '@type': 'Country', name: l.en ? 'Romania' : 'România' },
       knowsAbout: ['Padel'],
       award: l.en ? 'National padel champion, 2026' : 'Campion național de padel, 2026',
@@ -197,7 +203,8 @@ export async function buildSeo() {
     const page = LP[lang];
     const person = {
       '@type': 'Person', '@id': `${SITE}/#horia`, name: 'Horia Nedelcu', url: URLS.ro,
-      jobTitle: l.en ? 'Professional padel player' : 'Jucător profesionist de padel',
+      jobTitle: l.en ? ['Professional padel player', 'Padel coach'] : ['Jucător profesionist de padel', 'Antrenor de padel'],
+      hasCredential: COACH(l.en),
       award: l.en ? 'National padel champion, 2026' : 'Campion național de padel, 2026',
       sameAs: [`https://www.instagram.com/${cfg.instagram || 'horia.padel'}/`, PROFILES.fip, PROFILES.rpt],
     };
@@ -391,6 +398,7 @@ Sitemap: ${SITE}/sitemap.xml
     fip && `World ranking: ${le.nth(fip.rank)} in the FIP ranking of ${le.dayLong(fip.rankDate)} (${fip.points} points); best career ranking ${le.nth(fip.bestRankEver || fip.rank)}${fip.partner?.name ? `; current FIP partner ${fip.partner.name}` : ''}. Source: ${PROFILES.fip}`,
     'Plays on the left side of the court.',
     `Club: Magic Smash Club, Bucharest, where he trains and gives padel lessons (${LP.en}).`,
+    'Coaching: Padel MBA certified padel coach.',
     'Racket: AR-X Apex PRO by H. Nedelcu, co-developed with AR-X (https://ar-x.ro/products/ar-x-apex-by-h-nedelcu).',
     'Partners: Magic Smash Club (club), MyPadel (competition gear), AR-X (rackets), Afterglass (padel lifestyle clothing).',
     `Partnerships for the 2027 season: contact form at ${URLS.en}#contact${cfg.email ? `, email ${cfg.email}` : ''}, Instagram @${cfg.instagram || 'horia.padel'}.`,
@@ -411,7 +419,7 @@ ${le.faq.map((f) => `### ${f.q}\n\n${f.a}`).join('\n\n')}
 
 ## Padel lessons with Horia
 
-Horia gives padel lessons at Magic Smash Club in Bucharest: one-to-one, for two players or for a group of 3–4 players, for every level from beginners to tournament players. Lessons are requested with the form at ${LP.en} (Romanian: ${LP.ro}); his team replies on WhatsApp or by phone to agree on the day, time and court.
+Horia is a Padel MBA certified coach and gives padel lessons at Magic Smash Club in Bucharest: one-to-one, for two players or for a group of 3–4 players, for every level from beginners to tournament players. Lessons are requested with the form at ${LP.en} (Romanian: ${LP.ro}); his team replies on WhatsApp or by phone to agree on the day, time and court.
 
 ${le.lpFaq.map((f) => `### ${f.q}\n\n${f.a}`).join('\n\n')}
 

@@ -44,8 +44,8 @@
         : `numărul ${rpt.rank} în clasamentul Romania Padel Tour la ${rpt.mainDivision}`);
       if (fip && fip.rank) bits.push(en ? `${nth(fip.rank)} in the FIP world ranking` : `pe locul ${n(fip.rank)} în clasamentul mondial FIP`);
       add(en ? 'Who is Horia Nedelcu?' : 'Cine este Horia Nedelcu?', en
-        ? `Horia Nedelcu (full name Horia Vladimir Nedelcu) is a professional padel player from Constanța, Romania, the 2026 national champion and a member of the Romanian national padel team.${bits.length ? ` He is ${list(bits)}.` : ''} He plays on the left side of the court and trains and teaches at Magic Smash Club in Bucharest. On Instagram he is @${o.instagram || 'horia.padel'}.`
-        : `Horia Nedelcu (Horia Vladimir Nedelcu) este jucător profesionist de padel, din Constanța, campion național în 2026 și membru al Echipei Naționale de padel a României.${bits.length ? ` Este ${list(bits)}.` : ''} Joacă pe partea stângă a terenului și se antrenează și ține lecții la Magic Smash Club din București. Pe Instagram îl găsești ca @${o.instagram || 'horia.padel'}.`);
+        ? `Horia Nedelcu (full name Horia Vladimir Nedelcu) is a professional padel player from Constanța, Romania, the 2026 national champion and a member of the Romanian national padel team.${bits.length ? ` He is ${list(bits)}.` : ''} He plays on the left side of the court, trains at Magic Smash Club in Bucharest and teaches there as a Padel MBA certified coach. On Instagram he is @${o.instagram || 'horia.padel'}.`
+        : `Horia Nedelcu (Horia Vladimir Nedelcu) este jucător profesionist de padel, din Constanța, campion național în 2026 și membru al Echipei Naționale de padel a României.${bits.length ? ` Este ${list(bits)}.` : ''} Joacă pe partea stângă a terenului, se antrenează la Magic Smash Club din București și ține lecții acolo, ca antrenor certificat Padel MBA. Pe Instagram îl găsești ca @${o.instagram || 'horia.padel'}.`);
     }
 
     // 2. Clasamentul din România (+ „cel mai bun jucător”, doar cât timp e pe locul 1 în divizia de top)
@@ -120,8 +120,8 @@
       ? 'With the AR-X Apex PRO by H. Nedelcu, which AR-X developed together with him, starting from his style of play. It is a round racket with two carbon layers (18K outside, 3K inside), an inner fibreglass layer, a weight of about 360 g and a balance of 260–265 mm.'
       : 'Cu AR-X Apex PRO by H. Nedelcu, racheta dezvoltată de AR-X împreună cu el, pornind de la stilul lui de joc. Este o rachetă rotundă, cu două straturi de carbon (18K la exterior, 3K la interior), un strat interior de fibră de sticlă, o greutate de aproximativ 360 g și un balans de 260–265 mm.');
     add(en ? 'Where does Horia Nedelcu train and give padel lessons?' : 'Unde se antrenează Horia Nedelcu și unde ține lecții de padel?', en
-      ? 'At Magic Smash Club in Bucharest, where he trains and teaches padel. To book a lesson, fill in the “Train with Horia” form on this site: pick your level, format (one-to-one, two players or a group) and when you are free, and the team gets back to you on WhatsApp or by phone.'
-      : 'La Magic Smash Club din București, unde se antrenează și ține lecții de padel. Pentru o lecție, completează formularul „Antrenează-te cu Horia” de pe acest site: alegi nivelul, formatul (individual, în doi sau în grup) și când poți, iar echipa lui revine pe WhatsApp sau la telefon.');
+      ? 'At Magic Smash Club in Bucharest, where he trains and teaches padel as a Padel MBA certified coach. To book a lesson, fill in the “Train with Horia” form on this site: pick your level, format (one-to-one, two players or a group) and when you are free, and the team gets back to you on WhatsApp or by phone.'
+      : 'La Magic Smash Club din București, unde se antrenează și ține lecții de padel, ca antrenor certificat Padel MBA. Pentru o lecție, completează formularul „Antrenează-te cu Horia” de pe acest site: alegi nivelul, formatul (individual, în doi sau în grup) și când poți, iar echipa lui revine pe WhatsApp sau la telefon.');
     add(en ? 'Who are Horia Nedelcu’s partners?' : 'Cine sunt partenerii lui Horia Nedelcu?', en
       ? 'Magic Smash Club (the club where he trains), MyPadel (his competition gear), AR-X (his Apex PRO by H. Nedelcu racket) and Afterglass (padel lifestyle clothing).'
       : 'Magic Smash Club (clubul unde se antrenează), MyPadel (echipamentul pentru competiții), AR-X (racheta Apex PRO by H. Nedelcu) și Afterglass (haine lifestyle de padel).');
@@ -178,9 +178,12 @@
       if (fip && fip.rank) bits.push(en ? `${nth(fip.rank)} in the FIP world ranking` : `pe locul ${n(fip.rank)} în clasamentul mondial FIP`);
       const list = bits.join(en ? ' and ' : ' și ');
       add(en ? 'Who is Horia Nedelcu?' : 'Cine este Horia Nedelcu?', en
-        ? `A professional padel player, the 2026 national champion and a member of Romania’s national padel team.${list ? ` He is ${list}.` : ''}`
-        : `Jucător profesionist de padel, campion național în 2026 și membru al Echipei Naționale de padel a României.${list ? ` Este ${list}.` : ''}`);
+        ? `A professional padel player, the 2026 national champion, a member of Romania’s national padel team and a Padel MBA certified coach.${list ? ` He is ${list}.` : ''}`
+        : `Jucător profesionist de padel, campion național în 2026, membru al Echipei Naționale de padel a României și antrenor certificat Padel MBA.${list ? ` Este ${list}.` : ''}`);
     }
+    add(en ? 'Is Horia Nedelcu a certified padel coach?' : 'Este Horia Nedelcu antrenor de padel certificat?', en
+      ? 'Yes. Horia is a Padel MBA certified coach, an international training programme for padel coaches, and he plays at the top level of Romanian padel himself.'
+      : 'Da. Horia este antrenor certificat Padel MBA, un program internațional de formare pentru antrenorii de padel, și joacă el însuși la cel mai înalt nivel al padelului din România.');
     return out;
   };
 })(typeof window !== 'undefined' ? window : globalThis);
