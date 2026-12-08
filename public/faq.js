@@ -148,4 +148,39 @@
 
     return out;
   };
+
+  // Întrebările de pe pagina de lecții (/antrenamente și /en/training): pagină, FAQPage și llms.txt
+  root.HN_LESSONS_FAQ = function (lang, d) {
+    const en = lang === 'en';
+    const n = (x) => new Intl.NumberFormat(en ? 'en-GB' : 'ro-RO').format(x);
+    const nth = (x) => n(x) + ord(x).replace(/^\d+/, '');
+    const rpt = d && d.rpt, fip = d && d.fip;
+    const out = [];
+    const add = (q, a) => out.push({ q, a });
+    add(en ? 'Where does Horia Nedelcu give padel lessons?' : 'Unde ține Horia Nedelcu lecții de padel?', en
+      ? 'At Magic Smash Club in Bucharest, the club where he also trains.'
+      : 'La Magic Smash Club din București, clubul unde se și antrenează.');
+    add(en ? 'How do I book a padel lesson with Horia Nedelcu?' : 'Cum rezerv o lecție de padel cu Horia Nedelcu?', en
+      ? 'Fill in the form on this page with your level, the format you want and when you are free. The request goes straight to Horia, and his team gets back to you on WhatsApp or by phone to agree on the day, time and court.'
+      : 'Completezi formularul de pe această pagină cu nivelul tău, formatul dorit și când poți. Cererea ajunge imediat la Horia, iar echipa lui revine pe WhatsApp sau la telefon ca să stabilească ziua, ora și terenul.');
+    add(en ? 'What level are the lessons for?' : 'Pentru ce nivel sunt lecțiile?', en
+      ? 'Any level: complete beginners, players with a few months of padel, regular players and tournament players.'
+      : 'Pentru orice nivel: dacă abia începi, dacă joci de câteva luni, dacă joci regulat sau dacă joci turnee.');
+    add(en ? 'What kinds of lessons are there?' : 'Ce fel de lecții sunt?', en
+      ? 'One-to-one lessons, lessons for two players and group lessons for 3–4 players.'
+      : 'Lecții individuale (1 la 1), lecții în doi și lecții în grup de 3–4 jucători.');
+    add(en ? 'What can you work on in a lesson?' : 'Pe ce se poate lucra la o lecție?', en
+      ? 'Stroke technique, positioning and tactics, net play and the smash, or tournament preparation.'
+      : 'Pe tehnica loviturilor, pe poziționare și tactică, pe jocul la fileu și smash sau pe pregătirea pentru turnee.');
+    {
+      const bits = [];
+      if (rpt && rpt.rank) bits.push(en ? `No. ${rpt.rank} in the Romania Padel Tour ${String(rpt.mainDivision || '').replace(/^Masculin/, 'Men’s')} ranking` : `numărul ${rpt.rank} în clasamentul Romania Padel Tour la ${rpt.mainDivision}`);
+      if (fip && fip.rank) bits.push(en ? `${nth(fip.rank)} in the FIP world ranking` : `pe locul ${n(fip.rank)} în clasamentul mondial FIP`);
+      const list = bits.join(en ? ' and ' : ' și ');
+      add(en ? 'Who is Horia Nedelcu?' : 'Cine este Horia Nedelcu?', en
+        ? `A professional padel player, the 2026 national champion and a member of Romania’s national padel team.${list ? ` He is ${list}.` : ''}`
+        : `Jucător profesionist de padel, campion național în 2026 și membru al Echipei Naționale de padel a României.${list ? ` Este ${list}.` : ''}`);
+    }
+    return out;
+  };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -34,4 +34,19 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://horianedelcu.com/en"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://horianedelcu.com/"/>
   </url>
+  <url>
+    <loc>https://horianedelcu.com/antrenamente</loc>
+    <lastmod>2026-12-08</lastmod>
+    <xhtml:link rel="alternate" hreflang="ro" href="https://horianedelcu.com/antrenamente"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://horianedelcu.com/en/training"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://horianedelcu.com/antrenamente"/>
+    <image:image><image:loc>https://horianedelcu.com/img/g-ready.webp</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://horianedelcu.com/en/training</loc>
+    <lastmod>2026-12-08</lastmod>
+    <xhtml:link rel="alternate" hreflang="ro" href="https://horianedelcu.com/antrenamente"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://horianedelcu.com/en/training"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://horianedelcu.com/antrenamente"/>
+  </url>
 </urlset>

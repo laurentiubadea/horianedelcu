@@ -5,9 +5,11 @@
 //  1. index.html: scrie <head>-ul (titlu, descriere, canonical, hreflang, Open Graph, JSON-LD),
 //     cifrele zilei direct în HTML (roboții AI nu rulează JavaScript) și răspunsurile din FAQ.
 //  2. en.html: aceeași pagină, gata tradusă în engleză (servită la /en).
-//  3. sitemap.xml, robots.txt și llms.txt (rezumatul pentru modelele AI).
+//  3. antrenamente.html (/antrenamente) și en/training.html (/en/training): pagina despre lecții, cu formularul
+//     copiat din index.html (există într-un singur loc), întrebările despre lecții și datele structurate Service.
+//  4. sitemap.xml, robots.txt și llms.txt (rezumatul pentru modelele AI).
 
-import { readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 
@@ -18,6 +20,7 @@ const ARTICLE = {
   headline: 'Horia Nedelcu, fără scurtături spre performanță: mentalitatea din spatele padelului românesc',
   date: '2026-10-20',
 };
+const CLUB = { name: 'Magic Smash Club', url: 'https://magicsmash.ro' };
 const PROFILES = {
   fip: 'https://www.padelfip.com/player/horia-vladimir-nedelcu/',
   rpt: 'https://www.padeltour.ro/horia',
@@ -49,7 +52,7 @@ export async function buildSeo() {
   const SITE = String(cfg.siteUrl || '').replace(/\/+$/, '');
   if (!SITE) throw new Error('Lipsește siteUrl în public/config.js');
   const d = JSON.parse(await readFile(P('data/stats.json'), 'utf8'));
-  const { HN_FAQ } = await load('faq.js');
+  const { HN_FAQ, HN_LESSONS_FAQ } = await load('faq.js');
   const { HN_I18N } = await load('i18n.js');
   const de = (x) => (x >= 20 && (x % 100 === 0 || x % 100 >= 20) ? 'de ' : '');
   const ord = (x) => `${x}${[11, 12, 13].includes(x % 100) ? 'th' : ['th', 'st', 'nd', 'rd'][x % 10] || 'th'}`;
@@ -58,6 +61,9 @@ export async function buildSeo() {
   const { rpt, fip } = d;
   const updated = (d.updatedAt || new Date().toISOString()).slice(0, 10);
   const URLS = { ro: `${SITE}/`, en: `${SITE}/en` };
+  const LP = { ro: `${SITE}/antrenamente`, en: `${SITE}/en/training` }; // pagina despre lecții
+  const SERVICE = `${LP.ro}#lectii`; // lecțiile, ca serviciu (același @id în ambele limbi)
+  const LP_IMG = { url: `${SITE}/img/g-ready.webp`, width: 1100, height: 1650 };
   const OG = `${SITE}/img/og.jpg`;
   const src = await readFile(P('index.html'), 'utf8');
 
@@ -77,7 +83,18 @@ export async function buildSeo() {
       ? `Horia Nedelcu, ${first ? 'Romania’s No. 1 padel player' : `professional padel player, No. ${rpt?.rank} in Romania`}, ${champ} and a member of Romania’s national padel team.${fipBit} Results, gallery and partnerships.`
       : `Horia Nedelcu, ${first ? 'numărul 1 la padel în România' : `jucător profesionist de padel, locul ${rpt?.rank} în România`}, ${champ} și jucător al Echipei Naționale de padel.${fipBit} Rezultate, galerie și parteneriate.`;
     const faq = HN_FAQ(lang, d, { email: cfg.email, instagram: cfg.instagram, discounts: cfg.discounts });
-    return { en, nf, nth, dayLong, title, description, faq, div };
+    // pagina despre lecții
+    const lpTitle = en
+      ? `Padel lessons in Bucharest with Horia Nedelcu, ${first ? 'Romania’s No. 1' : T.en['tick.champ']}`
+      : `Lecții de padel în București cu Horia Nedelcu, ${first ? 'nr. 1 din România' : champ}`;
+    const lpDescription = en
+      ? `Padel lessons at Magic Smash Club in Bucharest with Horia Nedelcu, ${first ? 'Romania’s No. 1 padel player' : `No. ${rpt?.rank} in Romania`} and ${champ}. One-to-one, two players or a group of 3–4, for every level. Request a lesson online in a minute.`
+      : `Lecții de padel la Magic Smash Club din București cu Horia Nedelcu, ${first ? 'numărul 1 la padel în România' : `locul ${rpt?.rank} în România`} și ${champ}. Individual, în doi sau în grup de 3–4, pentru orice nivel. Ceri lecția online într-un minut.`;
+    const lpLede = first ? T[lang]['lp.lede'] : (en
+      ? `Horia is the 2026 national padel champion and No. ${rpt?.rank} in Romania. He coaches at Magic Smash Club in Bucharest, for every level: from your first rallies to tournament preparation.`
+      : `Horia este campion național de padel în 2026 și locul ${rpt?.rank} în România. Ține lecții la Magic Smash Club din București, pentru orice nivel: de la primele mingi până la pregătirea de turneu.`);
+    const lpFaq = HN_LESSONS_FAQ(lang, d);
+    return { en, nf, nth, dayLong, title, description, faq, div, lpTitle, lpDescription, lpLede, lpFaq };
   };
 
   // ---------- date structurate (JSON-LD) ----------
@@ -108,6 +125,10 @@ export async function buildSeo() {
         { '@type': 'Organization', name: 'Afterglass', url: 'https://afterglasspadel.com' },
       ],
       sameAs: [`https://www.instagram.com/${cfg.instagram || 'horia.padel'}/`, PROFILES.fip, PROFILES.rpt],
+      makesOffer: {
+        '@type': 'Offer', url: LP[lang],
+        itemOffered: { '@type': 'Service', '@id': SERVICE, name: l.en ? 'Padel lessons with Horia Nedelcu' : 'Lecții de padel cu Horia Nedelcu' },
+      },
       subjectOf: {
         '@type': 'Article', headline: ARTICLE.headline, url: ARTICLE.url, datePublished: ARTICLE.date, inLanguage: 'ro',
         publisher: { '@type': 'Organization', name: 'AR-X Padel', url: 'https://ar-x.ro' },
@@ -167,6 +188,90 @@ export async function buildSeo() {
     ].map((x) => `  ${x}`).join('\n');
   }
 
+  // ---------- pagina despre lecții: JSON-LD și <head> ----------
+  const clubPlace = (l) => ({
+    '@type': 'SportsActivityLocation', name: CLUB.name, url: CLUB.url,
+    address: { '@type': 'PostalAddress', addressLocality: l.en ? 'Bucharest' : 'București', addressCountry: 'RO' },
+  });
+  function lpJsonLd(lang, l) {
+    const page = LP[lang];
+    const person = {
+      '@type': 'Person', '@id': `${SITE}/#horia`, name: 'Horia Nedelcu', url: URLS.ro,
+      jobTitle: l.en ? 'Professional padel player' : 'Jucător profesionist de padel',
+      award: l.en ? 'National padel champion, 2026' : 'Campion național de padel, 2026',
+      sameAs: [`https://www.instagram.com/${cfg.instagram || 'horia.padel'}/`, PROFILES.fip, PROFILES.rpt],
+    };
+    const service = {
+      '@type': 'Service', '@id': SERVICE,
+      name: l.en ? 'Padel lessons with Horia Nedelcu' : 'Lecții de padel cu Horia Nedelcu',
+      serviceType: l.en ? 'Padel lessons' : 'Lecții de padel',
+      description: l.lpLede, url: page, inLanguage: lang,
+      provider: { '@id': person['@id'] },
+      areaServed: { '@type': 'City', name: l.en ? 'Bucharest' : 'București' },
+      audience: { '@type': 'Audience', audienceType: l.en ? 'Padel players of every level, from beginners to tournament players' : 'Jucători de padel de orice nivel, de la începători la jucători de turneu' },
+      offers: { '@type': 'Offer', url: `${page}#formular`, availableAtOrFrom: clubPlace(l) },
+      hasOfferCatalog: {
+        '@type': 'OfferCatalog', name: T[lang]['lp.fmt.title'],
+        itemListElement: ['solo', 'duo', 'group'].map((k) => ({
+          '@type': 'Offer', itemOffered: { '@type': 'Service', name: T[lang][`lp.fmt.${k}`], description: T[lang][`lp.fmt.${k}.d`] },
+        })),
+      },
+    };
+    const graph = [
+      { '@type': 'WebSite', '@id': `${SITE}/#website`, url: URLS.ro, name: 'Horia Nedelcu', inLanguage: ['ro', 'en'] },
+      {
+        '@type': 'WebPage', '@id': `${page}#page`, url: page, name: l.lpTitle, description: l.lpDescription, inLanguage: lang,
+        dateModified: d.updatedAt, isPartOf: { '@id': `${SITE}/#website` }, about: { '@id': SERVICE }, mainEntity: { '@id': SERVICE },
+        breadcrumb: { '@id': `${page}#breadcrumb` },
+        primaryImageOfPage: { '@type': 'ImageObject', url: LP_IMG.url, width: LP_IMG.width, height: LP_IMG.height },
+      },
+      {
+        '@type': 'BreadcrumbList', '@id': `${page}#breadcrumb`,
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Horia Nedelcu', item: URLS[lang] },
+          { '@type': 'ListItem', position: 2, name: T[lang]['nav.train'], item: page },
+        ],
+      },
+      person,
+      service,
+      {
+        '@type': 'FAQPage', '@id': `${page}#intrebari`, url: `${page}#intrebari`, inLanguage: lang, isPartOf: { '@id': `${page}#page` },
+        mainEntity: l.lpFaq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+      },
+    ];
+    return JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }, null, 2).replace(/</g, '\\u003c');
+  }
+  function lpHead(lang, l) {
+    const page = LP[lang];
+    return [
+      `<title>${escText(l.lpTitle)}</title>`,
+      `<meta name="description" content="${escAttr(l.lpDescription)}">`,
+      '<meta name="robots" content="index, follow, max-image-preview:large">',
+      `<link rel="canonical" href="${page}">`,
+      `<link rel="alternate" hreflang="ro" href="${LP.ro}">`,
+      `<link rel="alternate" hreflang="en" href="${LP.en}">`,
+      `<link rel="alternate" hreflang="x-default" href="${LP.ro}">`,
+      `<link rel="alternate" type="text/plain" title="llms.txt" href="${SITE}/llms.txt">`,
+      '<meta property="og:type" content="website">',
+      '<meta property="og:site_name" content="Horia Nedelcu">',
+      `<meta property="og:url" content="${page}">`,
+      `<meta property="og:title" content="${escAttr(l.lpTitle)}">`,
+      `<meta property="og:description" content="${escAttr(l.lpDescription)}">`,
+      `<meta property="og:image" content="${OG}">`,
+      '<meta property="og:image:width" content="1200">',
+      '<meta property="og:image:height" content="630">',
+      `<meta property="og:image:alt" content="${escAttr(l.en ? 'Horia Nedelcu with his AR-X Apex PRO racket' : 'Horia Nedelcu cu racheta AR-X Apex PRO')}">`,
+      `<meta property="og:locale" content="${l.en ? 'en_GB' : 'ro_RO'}">`,
+      `<meta property="og:locale:alternate" content="${l.en ? 'ro_RO' : 'en_GB'}">`,
+      '<meta name="twitter:card" content="summary_large_image">',
+      `<meta name="twitter:title" content="${escAttr(l.lpTitle)}">`,
+      `<meta name="twitter:description" content="${escAttr(l.lpDescription)}">`,
+      `<meta name="twitter:image" content="${OG}">`,
+      `<script type="application/ld+json">\n${lpJsonLd(lang, l)}\n</script>`,
+    ].map((x) => `  ${x}`).join('\n');
+  }
+  const faqHtml = (list) => list.map((f) => `          <details class="faq__item"><summary>${escText(f.q)}</summary><p>${escText(f.a)}</p></details>`).join('\n');
+
   // Traduce textele statice marcate cu data-i18n* (aceleași chei pe care le folosește app.js)
   function translate(html, lang) {
     const D = T[lang];
@@ -188,8 +293,7 @@ export async function buildSeo() {
     const l = L(lang);
     const gallery = galleryOf(html);
     html = replaceBlock(html, 'seo:head', head(lang, l, gallery));
-    html = replaceBlock(html, 'seo:faq', l.faq
-      .map((f) => `          <details class="faq__item"><summary>${escText(f.q)}</summary><p>${escText(f.a)}</p></details>`).join('\n'));
+    html = replaceBlock(html, 'seo:faq', faqHtml(l.faq));
     // cifrele zilei, direct în HTML
     const now = new Date(`${updated}T12:00:00Z`), b = new Date(`${BIRTH}T12:00:00Z`);
     const age = now.getUTCFullYear() - b.getUTCFullYear() - (now < new Date(Date.UTC(now.getUTCFullYear(), b.getUTCMonth(), b.getUTCDate())) ? 1 : 0);
@@ -213,23 +317,59 @@ export async function buildSeo() {
     return { html, l, gallery };
   }
 
+  function fillLessons(html, lang) {
+    const l = L(lang);
+    html = replaceBlock(html, 'seo:head', lpHead(lang, l));
+    html = replaceBlock(html, 'seo:faq', faqHtml(l.lpFaq));
+    html = setText(html, 'data-i18n="lp.lede"', l.lpLede);
+    if (rpt) {
+      html = setText(html, 'id="badge-rank"', `#${rpt.rank}`);
+      html = setText(html, 'id="lp-rpt"', `#${rpt.rank}`);
+      html = setText(html, 'data-i18n="lp.f.rpt"', l.en ? `in Romania, ${l.div}` : `în România, la ${l.div}`);
+    }
+    if (rpt?.titles?.gold != null) html = setText(html, 'id="lp-titles"', l.nf(rpt.titles.gold));
+    return html;
+  }
+
   // și pagina în română își ia textele din i18n.js: o schimbare de text se face într-un singur loc
   const ro = fill(translate(src, 'ro'), 'ro');
-  let enHtml = translate(src, 'en').replace('<html lang="ro">', '<html lang="en">')
-    .replace(/(id="lang"[^>]*>)EN(<)/, '$1RO$2');
+  const enHtml = translate(src, 'en').replace('<html lang="ro">', '<html lang="en">')
+    .replace(/(id="lang"[^>]*>)EN(<)/, '$1RO$2')
+    .replace(/href="\/antrenamente"/g, 'href="/en/training"');
   const en = fill(enHtml, 'en');
   await writeFile(P('index.html'), ro.html);
   await writeFile(P('en.html'), en.html);
 
+  // ---------- pagina despre lecții (RO: /antrenamente, EN: /en/training) ----------
+  // formularul vine din index.html, fără animația de apariție (pe pagina de lecții nu există data-reveal)
+  const form = src.match(/<form class="tform"[\s\S]*?<\/form>/)?.[0];
+  if (!form) throw new Error('Lipsește formularul #tform din index.html');
+  const lpSrc = replaceBlock(await readFile(P('antrenamente.html'), 'utf8'), 'seo:tform',
+    `        ${form.replace(/\s+data-reveal\b/, '').replace(/\s+style="--i:\s*\d+"/, '')}`);
+  const lpRo = fillLessons(translate(lpSrc, 'ro'), 'ro');
+  const langRo = '<a class="lang" id="lang" href="/antrenamente" hreflang="ro" lang="ro">RO</a>';
+  let lpEn = translate(lpSrc, 'en').replace('<html lang="ro">', '<html lang="en">');
+  if (!/<a class="lang" id="lang"[^>]*>EN<\/a>/.test(lpEn)) throw new Error('Lipsește linkul de limbă din antrenamente.html');
+  lpEn = lpEn.replace(/<a class="lang" id="lang"[^>]*>EN<\/a>/, langRo)
+    .replace(/href="\/#/g, 'href="/en#')
+    .replace(/href="\/"/g, 'href="/en"')
+    .replace(/href="\/antrenamente"(?! hreflang)/g, 'href="/en/training"');
+  lpEn = fillLessons(lpEn, 'en');
+  await writeFile(P('antrenamente.html'), lpRo);
+  await mkdir(P('en'), { recursive: true });
+  await writeFile(P('en/training.html'), lpEn);
+
   // ---------- sitemap.xml ----------
   const images = [...new Set([...ro.html.matchAll(/<img src="(\/img\/(?!partners\/)[^"]+)"/g)].map((m) => `${SITE}${m[1]}`).concat(OG))];
-  const alt = ['ro', 'en'].map((x) => `    <xhtml:link rel="alternate" hreflang="${x}" href="${URLS[x]}"/>`).join('\n')
-    + `\n    <xhtml:link rel="alternate" hreflang="x-default" href="${URLS.ro}"/>`;
-  const urlEntry = (u, withImages) => `  <url>\n    <loc>${u}</loc>\n    <lastmod>${updated}</lastmod>\n${alt}${withImages ? '\n' + images.map((i) => `    <image:image><image:loc>${i}</image:loc></image:image>`).join('\n') : ''}\n  </url>`;
+  const alt = (map) => ['ro', 'en'].map((x) => `    <xhtml:link rel="alternate" hreflang="${x}" href="${map[x]}"/>`).join('\n')
+    + `\n    <xhtml:link rel="alternate" hreflang="x-default" href="${map.ro}"/>`;
+  const urlEntry = (u, map, imgs = []) => `  <url>\n    <loc>${u}</loc>\n    <lastmod>${updated}</lastmod>\n${alt(map)}${imgs.length ? '\n' + imgs.map((i) => `    <image:image><image:loc>${i}</image:loc></image:image>`).join('\n') : ''}\n  </url>`;
   await writeFile(P('sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
-${urlEntry(URLS.ro, true)}
-${urlEntry(URLS.en, false)}
+${urlEntry(URLS.ro, URLS, images)}
+${urlEntry(URLS.en, URLS)}
+${urlEntry(LP.ro, LP, [LP_IMG.url])}
+${urlEntry(LP.en, LP)}
 </urlset>
 `);
 
@@ -250,7 +390,7 @@ Sitemap: ${SITE}/sitemap.xml
     rpt && `National ranking: No. ${rpt.rank} in Romania Padel Tour ${le.div} (${le.nf(rpt.points)} points); ${rpt.wins} wins, ${rpt.losses} losses (${rpt.winRate}% of matches won); ${rpt.titles?.gold} national tour titles. Source: ${PROFILES.rpt}`,
     fip && `World ranking: ${le.nth(fip.rank)} in the FIP ranking of ${le.dayLong(fip.rankDate)} (${fip.points} points); best career ranking ${le.nth(fip.bestRankEver || fip.rank)}${fip.partner?.name ? `; current FIP partner ${fip.partner.name}` : ''}. Source: ${PROFILES.fip}`,
     'Plays on the left side of the court.',
-    'Club: Magic Smash Club, Bucharest, where he trains and gives padel lessons.',
+    `Club: Magic Smash Club, Bucharest, where he trains and gives padel lessons (${LP.en}).`,
     'Racket: AR-X Apex PRO by H. Nedelcu, co-developed with AR-X (https://ar-x.ro/products/ar-x-apex-by-h-nedelcu).',
     'Partners: Magic Smash Club (club), MyPadel (competition gear), AR-X (rackets), Afterglass (padel lifestyle clothing).',
     `Partnerships for the 2027 season: contact form at ${URLS.en}#contact${cfg.email ? `, email ${cfg.email}` : ''}, Instagram @${cfg.instagram || 'horia.padel'}.`,
@@ -269,6 +409,12 @@ ${facts.map((f) => `- ${f}`).join('\n')}
 
 ${le.faq.map((f) => `### ${f.q}\n\n${f.a}`).join('\n\n')}
 
+## Padel lessons with Horia
+
+Horia gives padel lessons at Magic Smash Club in Bucharest: one-to-one, for two players or for a group of 3–4 players, for every level from beginners to tournament players. Lessons are requested with the form at ${LP.en} (Romanian: ${LP.ro}); his team replies on WhatsApp or by phone to agree on the day, time and court.
+
+${le.lpFaq.map((f) => `### ${f.q}\n\n${f.a}`).join('\n\n')}
+
 ## Official sources
 
 - [FIP player profile](${PROFILES.fip}): world ranking and international results
@@ -280,13 +426,15 @@ ${le.faq.map((f) => `### ${f.q}\n\n${f.a}`).join('\n\n')}
 
 - [Home (Romanian)](${URLS.ro})
 - [Home (English)](${URLS.en})
+- [Padel lessons (English)](${LP.en})
+- [Lecții de padel (Romanian)](${LP.ro})
 `);
 
-  return { site: SITE, updated, faq: ro.l.faq.length, images: images.length, gallery: ro.gallery.length };
+  return { site: SITE, updated, faq: ro.l.faq.length, lessonsFaq: ro.l.lpFaq.length, images: images.length, gallery: ro.gallery.length };
 }
 
 // rulat direct: node scripts/build-seo.mjs
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const r = await buildSeo();
-  console.log(`SEO OK · ${r.site} · ${r.faq} întrebări · ${r.gallery} poze în galerie · ${r.images} imagini în sitemap · date din ${r.updated}`);
+  console.log(`SEO OK · ${r.site} · ${r.faq} întrebări · ${r.lessonsFaq} despre lecții · ${r.gallery} poze în galerie · ${r.images} imagini în sitemap · date din ${r.updated}`);
 }

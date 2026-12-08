@@ -20,8 +20,9 @@ Un site static (HTML, CSS și JS, fără framework) găzduit pe Vercel. Statisti
 |---|---|
 | Adresa de email, cheia formularului, cifrele Instagram, reel-urile afișate | `public/config.js` |
 | Codurile de reducere de la parteneri (HORIA10, HORIA20) | `discounts` din `public/config.js`, apoi `npm run seo`. Apar pe cardurile partenerilor, cu buton „Copiază”, și în întrebările frecvente |
-| Textele (RO și EN), inclusiv descrierile pozelor din galerie | `public/i18n.js`, apoi `npm run seo`: rescrie din el și textele din `index.html` (pentru vizitatorii fără JavaScript) și `en.html` |
-| Întrebările frecvente | `public/faq.js` (răspunsurile își iau cifrele din `stats.json`) |
+| Textele (RO și EN), inclusiv descrierile pozelor din galerie | `public/i18n.js`, apoi `npm run seo`: rescrie din el și textele din `index.html` (pentru vizitatorii fără JavaScript), `en.html`, `antrenamente.html` și `en/training.html` |
+| Întrebările frecvente | `public/faq.js`: `HN_FAQ` pentru pagina principală, `HN_LESSONS_FAQ` pentru pagina despre lecții (răspunsurile își iau cifrele din `stats.json`) |
+| Pagina despre lecții | structura în `public/antrenamente.html` (în afara zonelor `seo:`), textele în `i18n.js` (cheile `lp.*`), apoi `npm run seo`. Formularul nu se editează aici: se copiază din `index.html` |
 | Adresa finală a site-ului (domeniul) | `siteUrl` din `public/config.js`, apoi `npm run seo` |
 | Poze | `public/img/` (WebP, sub 1600 px). În galerie, fiecare poză are titlu, descriere și text alternativ, în ambele limbi. |
 | Logo-uri parteneri | `public/img/partners/` și secțiunea `#parteneri` din `index.html` |
@@ -32,12 +33,19 @@ Un site static (HTML, CSS și JS, fără framework) găzduit pe Vercel. Statisti
 
 - în `index.html`: titlul, descrierea, canonical, hreflang, Open Graph și datele structurate (Person, ProfilePage, FAQPage, ImageGallery). Tot aici scrie cifrele zilei direct în HTML, pentru că roboții AI nu rulează JavaScript;
 - `en.html`: pagina în engleză, gata tradusă, servită la `/en`. Butonul RO/EN schimbă și adresa (`/` ↔ `/en`);
+- pagina despre lecții, făcută pentru căutări ca „lecții padel București”: `antrenamente.html` (`/antrenamente`) și `en/training.html` (`/en/training`). Are titlul și descrierea ei, hreflang între cele două limbi, datele structurate WebPage, BreadcrumbList, Service (lecțiile, oferite la Magic Smash Club) și FAQPage, plus formularul de cerere copiat din `index.html`. Profilul lui Horia de pe pagina principală trimite spre ea (`makesOffer`);
 - secțiunea „Întrebări frecvente”, cu aceleași răspunsuri în pagină, în datele structurate și în `llms.txt`;
 - `sitemap.xml` (cu imaginile), `robots.txt` (acces pentru toți roboții) și `llms.txt` (rezumatul pentru modelele AI).
 
 Nu edita de mână zona dintre `<!-- seo:head -->` și `<!-- /seo:head -->` și nici fișierele generate: se rescriu la fiecare rulare.
 
 După ce site-ul e pe domeniul final, trimite `sitemap.xml` în Google Search Console și în Bing Webmaster Tools (Bing alimentează ChatGPT și Copilot) și adresa site-ului în Brave (search.brave.com/submit-url, pe care îl folosește Claude).
+
+## Meniul și scripturile paginilor
+
+- `public/site.js` e comun ambelor pagini: antetul, meniul de pe telefon, secțiunea curentă marcată în meniu, formularul de antrenament și statisticile de trafic. `public/app.js` rulează doar pe pagina principală (cifre, grafic, galerie, schimbarea limbii pe loc, formularul de contact).
+- Pe ecrane sub 880 px, linkurile din antet se strâng în butonul ☰. Meniul se deschide pe tot ecranul și se construiește din linkurile antetului, deci un link nou adăugat în antet apare automat și acolo. Sub 560 px, butonul de limbă trece în meniu.
+- În antet e marcată secțiunea în care se află vizitatorul (pe calculator cu o linie sub link, în meniul de pe telefon cu neon).
 
 ## Securitate
 

@@ -130,6 +130,15 @@
         "https://www.padelfip.com/player/horia-vladimir-nedelcu/",
         "https://www.padeltour.ro/horia"
       ],
+      "makesOffer": {
+        "@type": "Offer",
+        "url": "https://horianedelcu.com/antrenamente",
+        "itemOffered": {
+          "@type": "Service",
+          "@id": "https://horianedelcu.com/antrenamente#lectii",
+          "name": "Lecții de padel cu Horia Nedelcu"
+        }
+      },
       "subjectOf": {
         "@type": "Article",
         "headline": "Horia Nedelcu, fără scurtături spre performanță: mentalitatea din spatele padelului românesc",
@@ -435,6 +444,7 @@
       <div class="nav__right">
         <button class="lang" type="button" id="lang" aria-label="Change language">EN</button>
         <a class="btn btn--neon btn--sm" href="#contact" data-i18n="nav.contact">Contact</a>
+        <button class="nav__burger" type="button" id="burger" aria-label="Meniu" data-i18n-label="nav.menu" aria-expanded="false" aria-haspopup="dialog"><span></span><span></span></button>
       </div>
     </div>
   </header>
@@ -833,6 +843,7 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.1-7-11.5A7 7 0 0 1 19 9.5C19 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
             <span data-i18n="train.where">Magic Smash Club, București</span>
           </p>
+          <a class="more-link train__more" href="/antrenamente" data-i18n="train.more">Totul despre lecții →</a>
         </div>
         <form class="tform" id="tform" method="post" novalidate data-reveal style="--i: 1">
           <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
@@ -939,5 +950,6 @@
   <script src="/i18n.js" defer></script>
   <script src="/faq.js" defer></script>
   <script src="/app.js" defer></script>
+  <script src="/site.js" defer></script>
 </body>
 </html>
