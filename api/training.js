@@ -10,8 +10,24 @@ import { notifyNewRequest } from './_lib/notify.js';
 import { CUTOFF_MIN, PUBLIC_DAYS, findSlot, freeSeat, publicSlots, snapshot, takeSeat } from './_lib/slots.js';
 
 const KEEP = 365 * 86400; // cererile se șterg singure după 12 luni (promis în nota de confidențialitate)
-const PER_IP_HOUR = 4;
-const PER_DAY = 50;
+// Limitele numără doar cererile și rezervările SALVATE (cele care trimit email și notificări), nu încercările:
+// un loc ocupat, o oră dispărută sau un câmp greșit nu consumă din limită.
+const PER_IP_HOUR = 12; // generos: pe date mobile mulți oameni ies pe același IP
+const PER_DAY = 150;
+
+// Câte minute mai sunt până se poate trimite din nou (0 = se poate acum)
+async function limitWait(ip, day) {
+  const [perIp, perDay, ttl] = await pipeline([['GET', `rl:train:${ip}`], ['GET', `rl:train:day:${day}`], ['TTL', `rl:train:${ip}`]]);
+  if (Number(perIp) >= PER_IP_HOUR) return Math.max(1, Math.ceil((Number(ttl) > 0 ? Number(ttl) : 3600) / 60));
+  if (Number(perDay) >= PER_DAY) return 60;
+  return 0;
+}
+const countSaved = (ip, day) => [
+  ['INCR', `rl:train:${ip}`], ['EXPIRE', `rl:train:${ip}`, 3600, 'NX'],
+  ['INCR', `rl:train:day:${day}`], ['EXPIRE', `rl:train:day:${day}`, 172800, 'NX'],
+];
+// Id-urile cererilor încep cu momentul creării (base36), deci vârsta se citește din id
+const ageOf = (id) => Date.now() - parseInt(String(id).slice(0, -6), 36);
 
 export default async function handler(req, res) {
   if (req.method === 'GET') {
@@ -59,25 +75,33 @@ export default async function handler(req, res) {
   try {
     const ip = ipHash(req);
     const day = dayOf();
-    const dup = createHash('sha256').update(r.phone).digest('base64url').slice(0, 16);
-    const [perIp, , perDay, , fresh] = await pipeline([
-      ['INCR', `rl:train:${ip}`], ['EXPIRE', `rl:train:${ip}`, 3600, 'NX'],
-      ['INCR', `rl:train:day:${day}`], ['EXPIRE', `rl:train:day:${day}`, 172800, 'NX'],
-      ['SET', `dup:train:${dup}`, '1', 'EX', 600, 'NX'],
-    ]);
-    if (perIp > PER_IP_HOUR || perDay > PER_DAY) return send(res, 429, { error: 'rate' });
-    // Același telefon în ultimele 10 minute (dublu-click, reîncercare): e deja salvată, nu mai notificăm
-    if (fresh === null) return send(res, 200, { ok: true });
+    const wait = await limitWait(ip, day);
+    if (wait) return send(res, 429, { error: 'rate', wait });
 
     r.at = Date.now();
     r.id = `${r.at.toString(36)}${randomBytes(3).toString('hex')}`;
+    // Același telefon în ultimele 10 minute (dublu-click, reîncercare): dacă cererea de atunci încă există, e deja
+    // salvată și nu mai notificăm. Dacă între timp a fost ștearsă din admin, cea nouă intră normal.
+    const dup = `dup:train:${createHash('sha256').update(r.phone).digest('base64url').slice(0, 16)}`;
+    if ((await redis('SET', dup, r.id, 'EX', 600, 'NX')) === null) {
+      const prev = await redis('GET', dup);
+      // sub 15 s: prima trimitere poate fi încă în curs de salvare (dublu-click)
+      if (prev && (ageOf(prev) < 15000 || Number(await redis('EXISTS', `req:${prev}`)) > 0)) return send(res, 200, { ok: true });
+      await redis('SET', dup, r.id, 'EX', 600);
+    }
     r.status = 'new';
     r.note = '';
-    await pipeline([
-      ['SET', `req:${r.id}`, JSON.stringify(r), 'EX', KEEP],
-      ['ZADD', 'reqs', r.at, r.id],
-      ['HINCRBY', `a:${day}`, 'e:training', 1],
-    ]);
+    try {
+      await pipeline([
+        ['SET', `req:${r.id}`, JSON.stringify(r), 'EX', KEEP],
+        ['ZADD', 'reqs', r.at, r.id],
+        ['HINCRBY', `a:${day}`, 'e:training', 1],
+        ...countSaved(ip, day),
+      ]);
+    } catch (e) {
+      await redis('DEL', dup).catch(() => {});
+      throw e;
+    }
 
     r.notify = await notifyNewRequest(r);
     await redis('SET', `req:${r.id}`, JSON.stringify(r), 'KEEPTTL').catch(() => {});
@@ -112,11 +136,8 @@ async function book(req, res, b) {
   try {
     const ip = ipHash(req);
     const day = dayOf();
-    const [perIp, , perDay] = await pipeline([
-      ['INCR', `rl:train:${ip}`], ['EXPIRE', `rl:train:${ip}`, 3600, 'NX'],
-      ['INCR', `rl:train:day:${day}`], ['EXPIRE', `rl:train:day:${day}`, 172800, 'NX'],
-    ]);
-    if (perIp > PER_IP_HOUR || perDay > PER_DAY) return send(res, 429, { error: 'rate' });
+    const wait = await limitWait(ip, day);
+    if (wait) return send(res, 429, { error: 'rate', wait });
 
     const slot = await findSlot(String(b.slotId));
     const now = Date.now();
@@ -138,6 +159,7 @@ async function book(req, res, b) {
         ['SET', `req:${r.id}`, JSON.stringify(r), 'EX', KEEP],
         ['ZADD', 'reqs', r.at, r.id],
         ['HINCRBY', `a:${day}`, 'e:training', 1],
+        ...countSaved(ip, day),
       ]);
     } catch (e) {
       await freeSeat(slot.id, r.id, r.phone).catch(() => {});

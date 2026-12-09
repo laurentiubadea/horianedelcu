@@ -164,9 +164,11 @@
     else if (/^40\d{9}$/.test(v)) v = `+${v}`;
     return /^\+\d{8,15}$/.test(v) ? v : '';
   };
-  let tStart = 0, tSent = false;
+  // timpul de completare (capcana pentru roboți) se măsoară de la încărcarea paginii: cu completarea automată de pe
+  // iPhone formularul se umple în 1-2 secunde, iar serverul ar fi luat-o drept robot (și n-ar fi salvat nimic)
+  const pageStart = Date.now();
+  let tSent = false;
   const markInvalid = (bad) => tf.querySelectorAll('[data-field]').forEach((el) => el.classList.toggle('is-invalid', Boolean(bad[el.dataset.field])));
-  tf.addEventListener('focusin', () => { tStart ||= Date.now(); });
   // corectarea unui câmp îi scoate marcajul roșu
   tf.addEventListener('input', (e) => e.target.closest('.is-invalid')?.classList.remove('is-invalid'));
 
@@ -309,13 +311,13 @@
     if (tSent && !booking) { st.textContent = t('tf.rate'); return; }
     // capcanele pentru roboți le verifică serverul (căsuța ascunsă și timpul de completare)
     d.botcheck = raw.get('botcheck') ? '1' : '';
-    d.t = tStart ? Date.now() - tStart : 0;
+    d.t = Date.now() - pageStart;
     const btn = tf.querySelector('button[type=submit]');
     btn.disabled = true; st.textContent = t('tf.sending');
     try {
       const r = await fetch('/api/training', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) });
       const j = await r.json().catch(() => ({}));
-      if (r.status === 429) { st.textContent = t('tf.rate'); return; }
+      if (r.status === 429) { st.textContent = t('tf.limit').replace('{m}', String(j.wait || 60)); st.classList.add('is-err'); return; }
       if (r.status === 400 && Array.isArray(j.fields)) {
         markInvalid(Object.fromEntries(j.fields.map((k) => [k, true])));
         st.textContent = t('tf.invalid'); st.classList.add('is-err');
@@ -329,7 +331,6 @@
         return;
       }
       if (!r.ok || !j.ok) throw new Error(j.error || r.status);
-      tStart = 0;
       tf.reset();
       if (booking) {
         chosen = '';

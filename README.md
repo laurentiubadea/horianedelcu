@@ -81,7 +81,7 @@ Nu edita de mână zona dintre `<!-- seo:head -->` și `<!-- /seo:head -->` și 
 
 Secțiunea „Antrenează-te cu Horia” (`#antrenamente`) are un formular cu nivel, format, disponibilitate și obiective. Fluxul unei cereri:
 
-1. `api/training.js` verifică datele (aceleași reguli ca în pagină, plus o listă fixă de opțiuni) și capcanele pentru roboți. Limite anti-abuz: 4 cereri pe oră de pe aceeași conexiune și 50 pe zi în total. Același telefon retrimis în 10 minute nu mai generează notificări.
+1. `api/training.js` verifică datele (aceleași reguli ca în pagină, plus o listă fixă de opțiuni) și capcanele pentru roboți. Limite anti-abuz: 12 cereri sau rezervări salvate pe oră de pe aceeași conexiune și 150 pe zi în total. Se numără doar cele salvate, nu încercările: o oră ocupată sau un câmp greșit nu consumă din limită. Peste limită, vizitatorul vede câte minute mai are de așteptat. Același telefon retrimis în 10 minute nu mai generează notificări, cât timp prima cerere există; dacă a fost ștearsă din admin, cea nouă intră normal. Timpul de completare (capcana pentru roboți) se măsoară de la încărcarea paginii, ca să nu prindă completarea automată de pe iPhone.
 2. Cererea se salvează întâi în Upstash Redis (`req:<id>`, cu ștergere automată după 12 luni), ca să nu se piardă chiar dacă o notificare eșuează.
 3. Pleacă notificările, în paralel (`api/_lib/notify.js`). Rezultatul fiecăreia se vede pe cerere, în admin:
    - email complet la contact@ prin SMTP-ul Zoho, cu „Răspunde” direct la cel care a scris, plus o confirmare automată pentru el (doar cu opțiunile bifate);
