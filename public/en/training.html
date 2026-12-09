@@ -197,7 +197,7 @@
           "name": "How do I book a padel lesson with Horia Nedelcu?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Fill in the form on this page with your level, the format you want and when you are free. The request goes straight to Horia, and his team gets back to you on WhatsApp or by phone to agree on the day, time and court."
+            "text": "The form on this page shows the free slots in Horia’s schedule: pick one and your spot is booked right away, with a confirmation by email. If none of the times work, tell us your level and when you are free, and his team gets back to you on WhatsApp or by phone."
           }
         },
         {
@@ -355,9 +355,9 @@
           <div>
             <h3 data-i18n="train.how">How it works</h3>
             <ol class="train__steps">
-              <li data-i18n="train.s1">Fill in the form. It takes a minute.</li>
+              <li data-i18n="train.s1">Pick a free slot from the schedule, or tell us when you are free.</li>
               <li data-i18n="train.s2">Your request goes straight to Horia’s phone.</li>
-              <li data-i18n="train.s3">We get back to you on WhatsApp or by phone to agree on the day, time and court.</li>
+              <li data-i18n="train.s3">You get a confirmation by email, and we message you on WhatsApp if anything needs sorting out.</li>
             </ol>
           </div>
         </div>
@@ -368,8 +368,8 @@
       <div class="wrap train">
         <div class="train__text">
           <p class="kicker" data-i18n="lp.form.kicker">Booking</p>
-          <h2 id="form-title" data-i18n="lp.form.title">Request a lesson</h2>
-          <p class="train__lede" data-i18n="lp.form.sub">Tell us your level and when you are free. We get back to you on WhatsApp or by phone to agree on the day, time and court.</p>
+          <h2 id="form-title" data-i18n="lp.form.title">Book a lesson</h2>
+          <p class="train__lede" data-i18n="lp.form.sub">Pick a free slot from Horia’s schedule and the spot is yours. If none of the times work, tell us when you are free and we will suggest one.</p>
           <p class="train__where">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.1-7-11.5A7 7 0 0 1 19 9.5C19 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
             <span data-i18n="train.where">Magic Smash Club, Bucharest</span>
@@ -378,6 +378,17 @@
         <!-- seo:tform (copiat de build-seo din index.html) -->
         <form class="tform" id="tform" method="post" novalidate>
           <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <!-- programul lui Horia (din /api/training); fără ore libere în program, formularul rămâne o simplă cerere -->
+          <div class="tmode" id="tmode" role="radiogroup" aria-label="How to book" data-i18n-label="tf.mode" hidden>
+            <label class="tmode__opt"><input type="radio" name="mode" value="slot" checked><span data-i18n="tf.mode.slot">Pick a slot</span></label>
+            <label class="tmode__opt"><input type="radio" name="mode" value="req"><span data-i18n="tf.mode.req">Suggest a time</span></label>
+          </div>
+          <fieldset class="slots" id="slots" data-field="slot" hidden>
+            <legend><span data-i18n="tf.slot">Day and time</span> <small data-i18n="tf.slot.tz">(Romania time)</small></legend>
+            <div class="slots__days" id="slot-days"></div>
+            <div class="slots__list" id="slot-list"></div>
+            <p class="slots__pick" id="slot-pick" aria-live="polite"></p>
+          </fieldset>
           <div class="tform__row">
             <label class="field" data-field="name"><span data-i18n="tf.name">Full name</span><input name="name" required maxlength="100" autocomplete="name"></label>
             <label class="field" data-field="phone"><span data-i18n="tf.phone">Phone (WhatsApp)</span><input name="phone" type="tel" required maxlength="22" autocomplete="tel" inputmode="tel" placeholder="+40 7xx xxx xxx"></label>
@@ -411,7 +422,7 @@
           </fieldset>
           <label class="field" data-field="message"><span><span data-i18n="tf.message">Anything else we should know</span> <small data-i18n="tf.opt">(optional)</small></span><textarea name="message" rows="3" maxlength="2000"></textarea></label>
           <label class="consent" data-field="consent"><input type="checkbox" name="consent"><span data-i18n="tf.consent">I agree to be contacted on WhatsApp, by phone or by email about this request.</span></label>
-          <button class="btn btn--court" type="submit" data-i18n="tf.send">Send request</button>
+          <button class="btn btn--court" type="submit"><span class="tf-req" data-i18n="tf.send">Send request</span><span class="tf-book" data-i18n="tf.book">Book my spot</span></button>
           <p class="tform__status" id="tform-status" role="status"></p>
           <p class="tform__privacy" data-i18n="tf.privacy">Only Horia’s team sees your details, and we use them only to contact you about training. Requests are deleted after 12 months at most, or whenever you ask.</p>
         </form>
@@ -428,7 +439,7 @@
         <div class="faq__list">
           <!-- seo:faq -->
           <details class="faq__item"><summary>Where does Horia Nedelcu give padel lessons?</summary><p>At Magic Smash Club in Bucharest, the club where he also trains.</p></details>
-          <details class="faq__item"><summary>How do I book a padel lesson with Horia Nedelcu?</summary><p>Fill in the form on this page with your level, the format you want and when you are free. The request goes straight to Horia, and his team gets back to you on WhatsApp or by phone to agree on the day, time and court.</p></details>
+          <details class="faq__item"><summary>How do I book a padel lesson with Horia Nedelcu?</summary><p>The form on this page shows the free slots in Horia’s schedule: pick one and your spot is booked right away, with a confirmation by email. If none of the times work, tell us your level and when you are free, and his team gets back to you on WhatsApp or by phone.</p></details>
           <details class="faq__item"><summary>What level are the lessons for?</summary><p>Any level: complete beginners, players with a few months of padel, regular players and tournament players.</p></details>
           <details class="faq__item"><summary>What kinds of lessons are there?</summary><p>One-to-one lessons, lessons for two players and group lessons for 3–4 players.</p></details>
           <details class="faq__item"><summary>What can you work on in a lesson?</summary><p>Stroke technique, positioning and tactics, net play and the smash, or tournament preparation.</p></details>

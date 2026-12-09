@@ -250,7 +250,7 @@
           "name": "Unde se antrenează Horia Nedelcu și unde ține lecții de padel?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "La Magic Smash Club din București, unde se antrenează și ține lecții de padel, ca antrenor certificat Padel MBA. Pentru o lecție, completează formularul „Antrenează-te cu Horia” de pe acest site: alegi nivelul, formatul (individual, în doi sau în grup) și când poți, iar echipa lui revine pe WhatsApp sau la telefon."
+            "text": "La Magic Smash Club din București, unde se antrenează și ține lecții de padel, ca antrenor certificat Padel MBA. Pentru o lecție, folosește formularul „Antrenează-te cu Horia” de pe acest site: alegi o oră liberă din programul lui sau ne spui nivelul, formatul (individual, în doi sau în grup) și când poți, iar echipa lui revine pe WhatsApp sau la telefon."
           }
         },
         {
@@ -844,12 +844,12 @@
         <div class="train__text" data-reveal>
           <p class="kicker" data-i18n="train.kicker">Lecții de padel</p>
           <h2 id="train-title" data-i18n="train.title">Antrenează-te cu Horia</h2>
-          <p class="train__lede" data-i18n="train.sub">Lecții la Magic Smash Club din București cu Horia, antrenor certificat Padel MBA. Spune-ne ce nivel ai și când poți, iar noi revenim cu o propunere de zi și oră.</p>
+          <p class="train__lede" data-i18n="train.sub">Lecții la Magic Smash Club din București cu Horia, antrenor certificat Padel MBA. Alege o oră liberă din programul lui sau spune-ne când poți, iar noi revenim cu o propunere.</p>
           <h3 class="train__how" data-i18n="train.how">Cum funcționează</h3>
           <ol class="train__steps">
-            <li data-i18n="train.s1">Completezi formularul. Durează un minut.</li>
+            <li data-i18n="train.s1">Alegi o oră liberă din program sau ne spui când poți.</li>
             <li data-i18n="train.s2">Cererea ajunge imediat pe telefonul lui Horia.</li>
-            <li data-i18n="train.s3">Revenim pe WhatsApp sau la telefon ca să stabilim ziua, ora și terenul.</li>
+            <li data-i18n="train.s3">Primești confirmarea pe email și revenim pe WhatsApp dacă mai e ceva de stabilit.</li>
           </ol>
           <p class="train__where">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.1-7-11.5A7 7 0 0 1 19 9.5C19 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
@@ -861,6 +861,17 @@
         <div class="train__drawer" id="tform-wrap"><div class="train__drawer-in">
         <form class="tform" id="tform" method="post" novalidate data-reveal style="--i: 1">
           <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <!-- programul lui Horia (din /api/training); fără ore libere în program, formularul rămâne o simplă cerere -->
+          <div class="tmode" id="tmode" role="radiogroup" aria-label="Cum rezervi" data-i18n-label="tf.mode" hidden>
+            <label class="tmode__opt"><input type="radio" name="mode" value="slot" checked><span data-i18n="tf.mode.slot">Alege o oră</span></label>
+            <label class="tmode__opt"><input type="radio" name="mode" value="req"><span data-i18n="tf.mode.req">Propune tu ziua</span></label>
+          </div>
+          <fieldset class="slots" id="slots" data-field="slot" hidden>
+            <legend><span data-i18n="tf.slot">Ziua și ora</span> <small data-i18n="tf.slot.tz">(ora României)</small></legend>
+            <div class="slots__days" id="slot-days"></div>
+            <div class="slots__list" id="slot-list"></div>
+            <p class="slots__pick" id="slot-pick" aria-live="polite"></p>
+          </fieldset>
           <div class="tform__row">
             <label class="field" data-field="name"><span data-i18n="tf.name">Nume și prenume</span><input name="name" required maxlength="100" autocomplete="name"></label>
             <label class="field" data-field="phone"><span data-i18n="tf.phone">Telefon (WhatsApp)</span><input name="phone" type="tel" required maxlength="22" autocomplete="tel" inputmode="tel" placeholder="+40 7xx xxx xxx"></label>
@@ -894,7 +905,7 @@
           </fieldset>
           <label class="field" data-field="message"><span><span data-i18n="tf.message">Altceva ce trebuie să știm</span> <small data-i18n="tf.opt">(opțional)</small></span><textarea name="message" rows="3" maxlength="2000"></textarea></label>
           <label class="consent" data-field="consent"><input type="checkbox" name="consent"><span data-i18n="tf.consent">Sunt de acord să fiu contactat pe WhatsApp, telefon sau email pentru această cerere.</span></label>
-          <button class="btn btn--court" type="submit" data-i18n="tf.send">Trimite cererea</button>
+          <button class="btn btn--court" type="submit"><span class="tf-req" data-i18n="tf.send">Trimite cererea</span><span class="tf-book" data-i18n="tf.book">Rezervă locul</span></button>
           <p class="tform__status" id="tform-status" role="status"></p>
           <p class="tform__privacy" data-i18n="tf.privacy">Datele tale sunt văzute doar de echipa lui Horia și sunt folosite doar ca să te contactăm pentru antrenament. Cererile se șterg după cel mult 12 luni sau oricând ne ceri.</p>
         </form>
@@ -944,7 +955,7 @@
           <details class="faq__item"><summary>Ce turnee FIP a jucat Horia Nedelcu în 2026?</summary><p>11 turnee FIP în 2026 (FIP Bronze, FIP Silver și FIP Gold), între care FIP Bronze Cyprus IV, FIP Silver Damac Dubai II, FIP Bronze Tunisia II și FIP Silver Budapest Open II. Cel mai bun rezultat: optimi de finală la FIP Bronze Cyprus IV, FIP Silver Damac Dubai II, FIP Bronze Tunisia II și FIP Silver Timisoara.</p></details>
           <details class="faq__item"><summary>Ce este Romania Padel Tour?</summary><p>Romania Padel Tour este circuitul național de padel din România, cu turnee pe tot parcursul anului și clasamente separate pe divizii (de exemplu Masculin 1, cea mai înaltă divizie masculină, sau Mixt 1). Turneele au mai multe niveluri: Open, Grand Open, Major și Master Finals. Clasamentele sunt publicate pe padeltour.ro.</p></details>
           <details class="faq__item"><summary>Cu ce rachetă joacă Horia Nedelcu?</summary><p>Cu AR-X Apex PRO by H. Nedelcu, racheta dezvoltată de AR-X împreună cu el, pornind de la stilul lui de joc. Este o rachetă rotundă, cu două straturi de carbon (18K la exterior, 3K la interior), un strat interior de fibră de sticlă, o greutate de aproximativ 360 g și un balans de 260–265 mm.</p></details>
-          <details class="faq__item"><summary>Unde se antrenează Horia Nedelcu și unde ține lecții de padel?</summary><p>La Magic Smash Club din București, unde se antrenează și ține lecții de padel, ca antrenor certificat Padel MBA. Pentru o lecție, completează formularul „Antrenează-te cu Horia” de pe acest site: alegi nivelul, formatul (individual, în doi sau în grup) și când poți, iar echipa lui revine pe WhatsApp sau la telefon.</p></details>
+          <details class="faq__item"><summary>Unde se antrenează Horia Nedelcu și unde ține lecții de padel?</summary><p>La Magic Smash Club din București, unde se antrenează și ține lecții de padel, ca antrenor certificat Padel MBA. Pentru o lecție, folosește formularul „Antrenează-te cu Horia” de pe acest site: alegi o oră liberă din programul lui sau ne spui nivelul, formatul (individual, în doi sau în grup) și când poți, iar echipa lui revine pe WhatsApp sau la telefon.</p></details>
           <details class="faq__item"><summary>Cine sunt partenerii lui Horia Nedelcu?</summary><p>Magic Smash Club (clubul unde se antrenează), MyPadel (echipamentul pentru competiții), AR-X (racheta Apex PRO by H. Nedelcu) și Afterglass (haine lifestyle de padel).</p></details>
           <details class="faq__item"><summary>Are Horia Nedelcu coduri de reducere?</summary><p>Da. Codul HORIA10 îți dă reducere la AR-X (ar-x.ro) și MyPadel (mypadel.ro). Codul HORIA20 îți dă reducere la Afterglass (afterglasspadel.com).</p></details>
           <details class="faq__item"><summary>Cum poate o companie să devină partenerul lui Horia Nedelcu?</summary><p>Prin formularul de contact de pe acest site, pe email la contact@horianedelcu.com sau pe Instagram, la @horia.padel. Pentru sezonul 2027 caută parteneri pe categorii: auto, nutriție, sănătate, tech și lifestyle.</p></details>

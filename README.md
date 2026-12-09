@@ -93,9 +93,20 @@ Secțiunea „Antrenează-te cu Horia” (`#antrenamente`) are un formular cu ni
 **Dashboard-ul** e la `/admin` (aplicație instalabilă pe iPhone: Safari → Partajează → Adaugă pe ecranul principal):
 
 - **Cereri**: filtre, butoane WhatsApp / Sună / Email, status (Nouă, Contactat, Programat, Închis), lecția programată (zi, oră și durată, după ora României; o cerere Nouă sau Contactat trece singură la Programat), notă internă, ștergere la cerere.
+- **Program**: orele care se pot rezerva de pe site (vezi mai jos), cine e înscris la fiecare, programul săptămânal și legătura cu Calendarul iPhone „LectiiApp”.
 - **Trafic**: vizitatori, pagini, cereri și mesaje pe 7/30/90 de zile, plus sursele, țările, dispozitivele, paginile și limba.
 - **Google**: din Search Console, pe 7/28/90 de zile: clicuri, afișări, rata de click, poziția medie, afișările pe zi, căutările cu care oamenii găsesc site-ul și paginile lor. Până la conectare, tab-ul arată „Neconectat”.
 - **Setări**: notificări push pe dispozitivul curent, abonarea la calendar, starea fiecărui canal, ieșire din cont.
+
+**Programul** (tab-ul „Program” din admin, `api/_lib/slots.js`): orele în care clienții pot rezerva direct de pe site. Vin din trei surse și se calculează la fiecare cerere (în Redis stau doar regulile):
+
+- **ore săptămânale** (ex. marți 18:00, grup intermediari, 90 min, 4 locuri), cu dată de început și de sfârșit opționale, în hash-ul `tpl`;
+- **ore o singură dată**, în `slot1`;
+- **Calendarul iPhone „LectiiApp”**: un calendar iCloud partajat ca „Calendar public”, al cărui link se lipește o dată în Program. Orice eveniment pus acolo devine oră liberă pe site în câteva minute (linkul e citit cel mult o dată la 5 minute; `api/_lib/ics.js` înțelege repetările, excepțiile și ora de vară). Tipul se deduce din titlu: „Clasă intermediari 4 pers”, „Individual orice nivel”, „În doi începători”; „Locație” devine nota pentru clienți. Sunt acceptate doar linkuri iCloud, Google Calendar și Outlook.
+
+Pe site (`GET /api/training`, 20 s în CDN-ul Vercel), clienții văd orele din următoarele 4 săptămâni, cu locurile libere, și pot rezerva până cu o oră înainte. Formatul și ziua vin din slot; fără ore în program, formularul rămâne o cerere obișnuită. Un loc se ia atomic (script Lua în Redis: setul `book:<slot>` plus `bookp:<slot>` pentru telefoane), deci două persoane nu pot prinde ultimul loc în același timp, iar același telefon nu se poate înscrie de două ori la aceeași oră. Rezervarea apare în Cereri (cu tag „Rezervare”), clientul primește confirmare pe email cu fișier de calendar, iar în abonamentul de calendar o oră apare o singură dată, cu toți cei înscriși.
+
+Din Program: adaugi un client care a sunat (ocupă un loc, cu confirmare pe email opțională), scoți pe cineva, anulezi o singură oră (rezervările ei se anulează, cu email către clienți dacă vrei) sau o reactivezi. Ziua și ora unei ore săptămânale (sau ștergerea ei) nu se pot schimba cât timp are rezervări în viitor; titlul, nota și locurile, da.
 
 **Calendarul** (`api/cal.js`): lecțiile programate sunt servite ca abonament iCalendar, la `/api/cal?t=<cheie>`. Pe iPhone, butonul „Abonează-te în Calendar” din Setări deschide linkul `webcal://`, iar Calendarul îl reîmprospătează singur. Fiecare lecție are alertă cu o oră înainte și link înapoi la cerere. Cheia e derivată din `SESSION_SECRET` (HMAC), iar fără ea răspunsul e 404. Dacă linkul ajunge la cine nu trebuie, schimbi `SESSION_SECRET`: se schimbă și cheia, dar toată lumea iese din cont și abonamentul se reface din Setări.
 

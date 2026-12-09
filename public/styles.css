@@ -853,6 +853,63 @@ html.menu-open { overflow: hidden; }
 .tform .is-invalid input:not([type=radio]):not([type=checkbox]) { border-color: #b42318; }
 .tform .is-invalid .opt span { box-shadow: inset 0 0 0 1px #e4a39c; }
 .consent.is-invalid { color: #b42318; }
+/* programul: alegi o oră liberă și formularul devine rezervare (formatul și „când poți” vin din slot) */
+.tmode[hidden], .slots[hidden] { display: none; }
+.tmode { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: var(--bg); box-shadow: inset 0 0 0 1px var(--line); }
+.tmode__opt { position: relative; display: grid; }
+.tmode__opt input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.tmode__opt span { display: grid; place-items: center; min-height: 42px; padding: 0 10px; border-radius: 10px; text-align: center;
+  font-size: 14px; font-weight: 600; color: var(--muted); transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease; }
+.tmode__opt input:checked + span { background: var(--white); color: var(--navy); box-shadow: 0 1px 2px #0a164026, 0 0 0 1px var(--line); }
+.tmode__opt input:focus-visible + span { outline: 3px solid var(--court); outline-offset: 1px; }
+.tform:not(.is-slot) .slots, .tform.is-slot [data-field=format], .tform.is-slot [data-field=when] { display: none; }
+.tform .tf-book, .tform.is-slot .tf-req { display: none; }
+.tform.is-slot .tf-book { display: inline; }
+.slots { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; gap: 12px; }
+.slots legend { padding: 0; margin-bottom: 10px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.slots__days { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; margin: 0 -4px; padding: 2px 32px 4px 4px; scroll-padding-inline: 4px;
+  /* marginea din dreapta se estompează: se vede că rândul de zile continuă */
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); }
+.slots__days::-webkit-scrollbar { display: none; }
+.sday { flex: 0 0 auto; scroll-snap-align: start; display: grid; justify-items: center; gap: 1px; min-width: 58px; padding: 8px 6px 9px; border: 0; border-radius: 14px;
+  background: var(--bg); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink-2); font: inherit; cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease; }
+.sday__wd, .sday__m { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.sday__d { font: 400 22px/1.1 var(--display); color: var(--navy); }
+.sday[aria-pressed=true] { background: var(--navy); box-shadow: none; }
+.sday[aria-pressed=true] .sday__d { color: var(--neon); }
+.sday[aria-pressed=true] .sday__wd, .sday[aria-pressed=true] .sday__m { color: #ffffffb3; }
+.sday.is-full:not([aria-pressed=true]) { opacity: .55; }
+.sday:focus-visible { outline: 3px solid var(--court); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .sday:not([aria-pressed=true]):hover { box-shadow: inset 0 0 0 1px var(--court); } }
+.slots__list { display: grid; gap: 8px; }
+.slot { position: relative; display: grid; grid-template-columns: auto 1fr auto; gap: 4px 14px; align-items: center; padding: 12px 16px; border-radius: 14px;
+  background: var(--bg); box-shadow: inset 0 0 0 1px var(--line); cursor: pointer; transition: background-color 160ms ease, box-shadow 160ms ease; }
+.slot input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.slot__time { font: 400 24px/1 var(--display); color: var(--navy); min-width: 3.1em; }
+.slot__main { display: grid; gap: 2px; min-width: 0; }
+.slot__title { font-size: 15px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.slot__meta { font-size: 13px; color: var(--muted); }
+.slot__left { font-size: 12px; font-weight: 700; letter-spacing: .02em; padding: 5px 10px; border-radius: 999px; background: #17663a14; color: #17663a; white-space: nowrap; }
+.slot:has(input:checked) { background: var(--navy); box-shadow: none; }
+.slot:has(input:checked) .slot__time { color: var(--neon); }
+.slot:has(input:checked) .slot__title { color: var(--white); }
+.slot:has(input:checked) .slot__meta { color: #ffffffb3; }
+.slot:has(input:checked) .slot__left { background: #d4ff3f26; color: var(--neon); }
+.slot:has(input:focus-visible) { outline: 3px solid var(--court); outline-offset: 2px; }
+.slot.is-full { cursor: default; opacity: .6; }
+.slot.is-full input { cursor: default; }
+.slot.is-full .slot__left { background: #b4231814; color: #b42318; }
+@media (hover: hover) and (pointer: fine) { .slot:not(.is-full):not(:has(input:checked)):hover { box-shadow: inset 0 0 0 1px var(--court); } }
+.slots__pick { margin: 0; font-size: 14px; color: var(--ink-2); }
+.slots__pick:empty { display: none; }
+.slots__pick b { color: var(--navy); }
+.slots.is-invalid legend { color: #b42318; }
+.slots.is-invalid .slot:not(.is-full) { box-shadow: inset 0 0 0 1px #e4a39c; }
+@media (max-width: 420px) {
+  .slot { grid-template-columns: auto 1fr; }
+  .slot__left { grid-column: 2; justify-self: start; }
+}
 @media (max-width: 880px) {
   .train { grid-template-columns: 1fr; }
   .train__text { position: static; }

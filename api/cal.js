@@ -14,6 +14,17 @@ const notFound = (res) => {
   res.end('Not found');
 };
 
+// Rezervările din program, grupate pe slot (aceeași oră de început, ca o lecție mutată să rămână separat)
+function groupBySlot(items) {
+  const g = {};
+  for (const r of items) {
+    if (!(r.slot && r.slotId)) continue;
+    const k = `${r.slotId}|${r.lessonAt}`;
+    (g[k] ||= []).push(r);
+  }
+  return g;
+}
+
 // Textul din câmpurile iCalendar: \ ; , și rândurile noi se scriu cu backslash
 const esc = (s) => String(s ?? '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
 // 20261211T160000Z
@@ -73,6 +84,32 @@ function event(r, now) {
   ];
 }
 
+// Un slot din program cu toți cei înscriși: un singur eveniment (ex. „Grup · Intermediari (3/4)”)
+function slotEvent(list, now) {
+  const s = list[0].slot;
+  const start = Number(list[0].lessonAt);
+  const people = list.map((r) => `• ${r.name} · ${r.phone || '–'}${r.note ? ` · ${r.note}` : ''}`);
+  const desc = [`Înscriși (${list.length}/${s.cap}):`, ...people, '', `Programul în admin: ${SITE}/admin/#program`].join('\n');
+  const last = Math.max(...list.map((r) => r.updatedAt || r.at || now));
+  return [
+    'BEGIN:VEVENT',
+    `UID:slot-${s.id}-${start.toString(36)}@horianedelcu.com`,
+    `DTSTAMP:${stamp(now)}`,
+    `LAST-MODIFIED:${stamp(last)}`,
+    `DTSTART:${stamp(start)}`,
+    `DTEND:${stamp(start + (Number(list[0].lessonMin) || s.min) * 60000)}`,
+    `SUMMARY:${esc(s.cap > 1 ? `Padel · ${s.title} (${list.length}/${s.cap})` : `Padel · ${s.title} · ${list[0].name}`)}`,
+    `LOCATION:${esc(`Magic Smash Club, București${s.note ? ` · ${s.note}` : ''}`)}`,
+    `DESCRIPTION:${esc(desc)}`,
+    'BEGIN:VALARM',
+    'ACTION:DISPLAY',
+    `DESCRIPTION:${esc(`Lecție de padel peste o oră: ${s.title}`)}`,
+    'TRIGGER:-PT60M',
+    'END:VALARM',
+    'END:VEVENT',
+  ];
+}
+
 export default async function handler(req, res) {
   const t = String(req.query?.t || '');
   if (!process.env.SESSION_SECRET || !/^[a-f0-9]{32}$/.test(t) || !timingSafeEqual(Buffer.from(t), Buffer.from(calToken()))) return notFound(res);
@@ -100,7 +137,8 @@ export default async function handler(req, res) {
       'X-WR-TIMEZONE:Europe/Bucharest',
       'REFRESH-INTERVAL;VALUE=DURATION:PT15M',
       'X-PUBLISHED-TTL:PT15M',
-      ...items.flatMap((r) => event(r, now)),
+      ...items.filter((r) => !(r.slot && r.slotId)).flatMap((r) => event(r, now)),
+      ...Object.values(groupBySlot(items)).flatMap((list) => slotEvent(list, now)),
       'END:VCALENDAR',
     ];
     res.statusCode = 200;

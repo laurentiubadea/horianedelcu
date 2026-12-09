@@ -169,10 +169,121 @@
   tf.addEventListener('focusin', () => { tStart ||= Date.now(); });
   // corectarea unui câmp îi scoate marcajul roșu
   tf.addEventListener('input', (e) => e.target.closest('.is-invalid')?.classList.remove('is-invalid'));
+
+  // ---------- programul lui Horia: orele libere (GET /api/training) se rezervă direct din formular ----------
+  // Fără ore în program, căsuțele rămân ascunse și formularul e o cerere obișnuită, ca înainte.
+  const modeBox = $('#tmode'), slotBox = $('#slots'), dayBox = $('#slot-days'), listBox = $('#slot-list'), pickBox = $('#slot-pick');
+  const TZ = 'Europe/Bucharest';
+  const KEY = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
+  const F = {};
+  const fmt = (k, o) => (F[lang() + k] ||= new Intl.DateTimeFormat(lang() === 'en' ? 'en-GB' : 'ro-RO', { timeZone: TZ, ...o }));
+  const noDot = (s) => s.replace(/\.$/, '');
+  const dayOf = (ms) => KEY.format(ms);
+  const hhmm = (ms) => fmt('t', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(ms);
+  const longWhen = (ms) => fmt('l', { weekday: 'long', day: 'numeric', month: 'long' }).format(ms);
+  const titleOf = (s) => s.title || `${t(`sl.f.${s.format}`)} · ${t(`sl.l.${s.level}`)}`;
+  const leftOf = (s) => (s.left <= 0 ? t('sl.full') : s.cap === 1 ? t('sl.free') : s.left === 1 ? t('sl.left1') : `${s.left} ${t('sl.leftN')}`);
+  let slots = [], day = '', chosen = '', mode = 'req';
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  function setMode(m) {
+    mode = m;
+    tf.classList.toggle('is-slot', m === 'slot');
+    const r = modeBox?.querySelector(`input[value="${m}"]`);
+    if (r) r.checked = true;
+  }
+  function renderSlots() {
+    if (!slotBox) return;
+    const has = slots.length > 0;
+    modeBox.hidden = !has;
+    slotBox.hidden = !has;
+    // pe telefon, butonul care deschide formularul spune că sunt ore libere
+    const open = $('.train__toggle span');
+    if (open) { open.dataset.i18n = has ? 'train.openSlots' : 'train.open'; open.textContent = t(open.dataset.i18n); }
+    if (!has) { setMode('req'); return; }
+    if (chosen && !slots.some((s) => s.id === chosen && s.left > 0)) chosen = '';
+    const days = [...new Set(slots.map((s) => dayOf(s.start)))];
+    if (!days.includes(day)) day = days.find((d) => slots.some((s) => dayOf(s.start) === d && s.left > 0)) || days[0];
+    dayBox.setAttribute('aria-label', t('tf.slot'));
+    dayBox.replaceChildren(...days.map((k) => {
+      const of = slots.filter((s) => dayOf(s.start) === k);
+      const b = el('button', 'sday');
+      b.type = 'button';
+      b.dataset.day = k;
+      b.setAttribute('aria-pressed', String(k === day));
+      b.classList.toggle('is-full', !of.some((s) => s.left > 0));
+      b.append(el('span', 'sday__wd', noDot(fmt('w', { weekday: 'short' }).format(of[0].start))),
+        el('span', 'sday__d', fmt('d', { day: 'numeric' }).format(of[0].start)),
+        el('span', 'sday__m', noDot(fmt('m', { month: 'short' }).format(of[0].start))));
+      b.setAttribute('aria-label', longWhen(of[0].start));
+      return b;
+    }));
+    listBox.replaceChildren(...slots.filter((s) => dayOf(s.start) === day).map((s) => {
+      const row = el('label', 'slot');
+      const r = el('input');
+      r.type = 'radio'; r.name = 'slotId'; r.value = s.id;
+      r.checked = s.id === chosen;
+      r.disabled = s.left <= 0;
+      row.classList.toggle('is-full', s.left <= 0);
+      const main = el('span', 'slot__main');
+      main.append(el('span', 'slot__title', titleOf(s)),
+        el('span', 'slot__meta', [`${s.min} min`, s.title ? `${t(`sl.f.${s.format}`)} · ${t(`sl.l.${s.level}`)}` : '', s.note].filter(Boolean).join(' · ')));
+      row.append(r, el('span', 'slot__time', hhmm(s.start)), main, el('span', 'slot__left', leftOf(s)));
+      return row;
+    }));
+    renderPick();
+  }
+  function renderPick() {
+    const c = slots.find((s) => s.id === chosen);
+    pickBox.replaceChildren(...(c ? [el('b', '', t('sl.pick')), ` ${longWhen(c.start)}, ${hhmm(c.start)} · ${titleOf(c)}`] : []));
+  }
+  let loaded = false;
+  async function loadSlots(fresh = false) {
+    if (!slotBox) return;
+    try {
+      const r = await fetch(`/api/training${fresh ? `?r=${Date.now()}` : ''}`, { headers: { Accept: 'application/json' } });
+      const j = await r.json();
+      slots = Array.isArray(j.slots) ? j.slots.filter((s) => s && typeof s.id === 'string' && Number.isFinite(s.start)) : [];
+      // prima dată, dacă sunt ore libere, formularul pornește pe „Alege din program”
+      if (slots.length && !loaded) setMode('slot');
+      loaded = true;
+      renderSlots();
+    } catch { /* fără program: formularul rămâne o cerere */ }
+  }
+  if (slotBox) {
+    modeBox.addEventListener('change', (e) => setMode(e.target.value));
+    dayBox.addEventListener('click', (e) => {
+      const b = e.target.closest('.sday');
+      if (!b) return;
+      day = b.dataset.day;
+      renderSlots();
+      dayBox.querySelector(`[data-day="${day}"]`)?.focus();
+    });
+    listBox.addEventListener('change', (e) => {
+      if (e.target.name !== 'slotId') return;
+      chosen = e.target.value;
+      slotBox.classList.remove('is-invalid');
+      renderPick();
+    });
+    // limba se schimbă pe loc pe pagina principală: refacem textele zilelor și ale orelor
+    new MutationObserver(renderSlots).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+    // programul se cere când secțiunea se apropie de ecran, la prima atingere a formularului
+    // sau, oricum, la câteva secunde după încărcare (răspunsul stă 20 s în CDN, deci e ieftin)
+    let started = false, io = null;
+    const start = () => { if (started) return; started = true; io?.disconnect(); loadSlots(); };
+    if ('IntersectionObserver' in window) {
+      io = new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting)) start(); }, { rootMargin: '900px 0px' });
+      io.observe(tf.closest('section') || tf);
+    }
+    tf.addEventListener('focusin', start, { once: true });
+    $('.train__toggle')?.addEventListener('click', start, { once: true });
+    addEventListener('load', () => setTimeout(start, 4000), { once: true });
+  }
+
   tf.addEventListener('submit', async (e) => {
     e.preventDefault();
     const st = $('#tform-status');
     const raw = new FormData(tf);
+    const booking = mode === 'slot' && slotBox && !slotBox.hidden;
     const d = {
       name: clean(raw.get('name'), 100),
       phone: phoneNorm(raw.get('phone')),
@@ -185,15 +296,17 @@
       consent: raw.get('consent') === 'on',
       lang: lang(),
     };
-    const bad = { name: d.name.length < 2, phone: !d.phone, email: !EMAIL.test(d.email), level: !d.level, format: !d.format, when: !d.when.length, consent: !d.consent };
+    const bad = { name: d.name.length < 2, phone: !d.phone, email: !EMAIL.test(d.email), level: !d.level, consent: !d.consent,
+      ...(booking ? { slot: !slots.some((s) => s.id === chosen && s.left > 0) } : { format: !d.format, when: !d.when.length }) };
+    if (booking) { d.slotId = chosen; delete d.format; d.when = []; }
     markInvalid(bad);
     st.className = 'tform__status';
     if (Object.values(bad).some(Boolean)) {
       st.textContent = t('tf.invalid'); st.classList.add('is-err');
-      tf.querySelector('.is-invalid input, .is-invalid textarea')?.focus();
+      tf.querySelector('.is-invalid input:not(:disabled), .is-invalid textarea')?.focus();
       return;
     }
-    if (tSent) { st.textContent = t('tf.rate'); return; }
+    if (tSent && !booking) { st.textContent = t('tf.rate'); return; }
     // capcanele pentru roboți le verifică serverul (căsuța ascunsă și timpul de completare)
     d.botcheck = raw.get('botcheck') ? '1' : '';
     d.t = tStart ? Date.now() - tStart : 0;
@@ -208,10 +321,26 @@
         st.textContent = t('tf.invalid'); st.classList.add('is-err');
         return;
       }
+      if (booking && r.status === 409) {
+        // s-a ocupat ultimul loc între timp sau ora a fost scoasă din program
+        chosen = '';
+        st.textContent = t(j.error === 'full' ? 'sl.taken' : 'sl.gone'); st.classList.add('is-err');
+        loadSlots(true);
+        return;
+      }
       if (!r.ok || !j.ok) throw new Error(j.error || r.status);
-      tSent = true; tStart = 0;
+      tStart = 0;
       tf.reset();
-      st.textContent = t('tf.ok'); st.classList.add('is-ok');
+      if (booking) {
+        chosen = '';
+        setMode('slot');
+        st.textContent = t(j.again ? 'sl.again' : 'sl.ok'); st.classList.add('is-ok');
+        loadSlots(true);
+      } else {
+        tSent = true;
+        setMode(mode);
+        st.textContent = t('tf.ok'); st.classList.add('is-ok');
+      }
     } catch {
       st.textContent = t('tf.err'); st.classList.add('is-err');
     } finally { btn.disabled = false; }

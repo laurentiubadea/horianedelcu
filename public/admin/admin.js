@@ -47,8 +47,8 @@
     return ts;
   }
 
-  const state = { me: null, items: [], filter: 'open', loadedAt: 0, days: 30, stats: null, gdays: 28, seo: null };
-  const ALL_VIEWS = ['requests', 'stats', 'google', 'settings'];
+  const state = { me: null, items: [], filter: 'open', loadedAt: 0, days: 30, stats: null, gdays: 28, seo: null, prog: null, progAt: 0 };
+  const ALL_VIEWS = ['requests', 'program', 'stats', 'google', 'settings'];
 
   /* ---------- API ---------- */
   async function api(op, data, query = '') {
@@ -58,7 +58,7 @@
     const r = await fetch(`/api/admin?op=${op}${query}`, { credentials: 'same-origin', ...opts });
     const j = await r.json().catch(() => ({}));
     if (r.status === 401 && op !== 'login') { showLogin(); throw new Error('auth'); }
-    if (!r.ok) throw Object.assign(new Error(j.error || `http ${r.status}`), { status: r.status });
+    if (!r.ok) throw Object.assign(new Error(j.error || `http ${r.status}`), { status: r.status, data: j });
     return j;
   }
 
@@ -72,7 +72,7 @@
   }
 
   /* ---------- Navigare ---------- */
-  const VIEWS = { cereri: 'requests', trafic: 'stats', google: 'google', setari: 'settings' };
+  const VIEWS = { cereri: 'requests', program: 'program', trafic: 'stats', google: 'google', setari: 'settings' };
   function route() {
     if (!state.me) return;
     const h = location.hash.slice(1);
@@ -87,6 +87,7 @@
       if (deep) openRequest(deep[1]);
       else if (Date.now() - state.loadedAt > 20000) loadRequests();
     }
+    if (view === 'program') loadProgram();
     if (view === 'stats') loadStats();
     if (view === 'google') loadSeo();
     if (view === 'settings') renderSettings();
@@ -187,7 +188,9 @@
 
   function waLink(r) {
     const first = String(r.name || '').trim().split(/\s+/)[0];
-    const text = `Salut, ${first}! Am primit cererea ta de antrenament de pe horianedelcu.com.`;
+    const text = r.slot && !r.cancelled
+      ? `Salut, ${first}! Am primit rezervarea ta pentru ${lessonFmt.format(r.slot.start)} (${r.slot.title}). Ne vedem la Magic Smash Club!`
+      : `Salut, ${first}! Am primit cererea ta de antrenament de pe horianedelcu.com.`;
     return `https://wa.me/${String(r.phone).replace(/\D/g, '')}?text=${encodeURIComponent(text)}`;
   }
 
@@ -199,38 +202,45 @@
   }
 
   function card(r) {
-    const meta = [lbl('level', r.level), lbl('format', r.format)].join(' · ');
+    const meta = r.slot ? [r.manual ? 'Adăugat de voi' : 'Rezervare', r.slot.title].join(' · ') : [lbl('level', r.level), lbl('format', r.format)].filter(Boolean).join(' · ');
+    const booked = r.slotId && !r.cancelled;
     return `<details class="req${r.status === 'new' ? ' is-new' : ''}" id="r-${esc(r.id)}" data-id="${esc(r.id)}">
   <summary>
     <div class="req-head"><span class="req-name">${esc(r.name)}</span><span class="pill pill--${esc(r.status)}">${STATUS[r.status] || esc(r.status)}</span></div>
     <div class="req-head"><span class="req-meta">${esc(meta)}</span><span class="req-time">${esc(ago(r.at))}</span></div>
-    ${r.lessonAt ? `<div class="req-lesson">Lecție: ${esc(lessonFmt.format(r.lessonAt))}</div>` : ''}
+    ${r.cancelled ? `<div class="req-lesson is-off">Rezervare anulată · ${esc(lessonFmt.format(r.slot.start))}</div>` : r.lessonAt ? `<div class="req-lesson">${r.slot ? 'Rezervat' : 'Lecție'}: ${esc(lessonFmt.format(r.lessonAt))}</div>` : ''}
   </summary>
   <div class="req-body">
     <div class="row">
       <a class="btn btn--wa" href="${esc(waLink(r))}" target="_blank" rel="noopener">WhatsApp</a>
       <a class="btn" href="tel:${esc(r.phone)}">Sună</a>
-      <a class="btn" href="mailto:${esc(r.email)}?subject=${encodeURIComponent('Antrenament cu Horia Nedelcu')}">Email</a>
+      ${r.email ? `<a class="btn" href="mailto:${esc(r.email)}?subject=${encodeURIComponent('Antrenament cu Horia Nedelcu')}">Email</a>` : ''}
     </div>
     <dl class="facts">
       <dt>Telefon</dt><dd>${esc(phone(r.phone))}</dd>
-      <dt>Email</dt><dd>${esc(r.email)}</dd>
-      <dt>Disponibil</dt><dd>${esc(lbls('when', r.when))}</dd>
+      ${r.email ? `<dt>Email</dt><dd>${esc(r.email)}</dd>` : ''}
+      ${r.slot ? `<dt>Lecția</dt><dd>${esc(lessonFmt.format(r.slot.start))} · ${r.slot.min} min · ${esc(r.slot.title)}</dd>` : ''}
+      ${r.level && r.slot ? `<dt>Nivel</dt><dd>${esc(lbl('level', r.level))}</dd>` : ''}
+      ${r.when?.length ? `<dt>Disponibil</dt><dd>${esc(lbls('when', r.when))}</dd>` : ''}
       ${r.goals?.length ? `<dt>Obiective</dt><dd>${esc(lbls('goals', r.goals))}</dd>` : ''}
-      <dt>Trimisă</dt><dd>${esc(dtf.format(r.at))} · site ${r.lang === 'en' ? 'EN' : 'RO'}</dd>
+      <dt>${r.manual ? 'Adăugat' : 'Trimisă'}</dt><dd>${esc(dtf.format(r.at))} · ${r.manual ? `de ${esc(r.log?.[0]?.by || r.updatedBy || '')}` : `site ${r.lang === 'en' ? 'EN' : 'RO'}`}</dd>
     </dl>
     ${r.message ? `<p class="message">${esc(r.message)}</p>` : ''}
     <div class="status" role="group" aria-label="Status">
       ${Object.entries(STATUS).map(([k, v]) => `<button type="button" data-status="${k}" aria-pressed="${r.status === k}">${v}</button>`).join('')}
     </div>
-    <div class="lesson">
+    ${booked ? `<div class="lesson">
+      <p class="small muted">Locul e ocupat în Program și lecția apare singură în Calendarul iPhone-ului. Dacă anulezi, locul se eliberează pe site.</p>
+      <label class="check"><input type="checkbox" data-notify checked><span>Anunță clientul pe email</span></label>
+      <div class="row"><button type="button" class="btn btn--danger" data-unbook-req>Anulează rezervarea</button><a class="btn btn--ghost" href="#program">Vezi în Program</a></div>
+    </div>` : r.cancelled ? `<p class="small muted">Rezervarea a fost anulată${r.cancelled.by ? ` de ${esc(r.cancelled.by)}` : ''} pe ${esc(dtf.format(r.cancelled.at))}.${r.cancelMail ? ` Email de anulare: ${String(r.cancelMail).startsWith('err') ? 'nu a plecat' : 'trimis'}.` : ''}</p>` : `<div class="lesson">
       <label for="l-${esc(r.id)}">Lecția (apare singură în Calendarul iPhone-ului)</label>
       <div class="lesson-row">
         <input type="datetime-local" id="l-${esc(r.id)}" step="900" value="${r.lessonAt ? esc(toInput(r.lessonAt)) : ''}">
         <select aria-label="Durata">${[...new Set([60, 90, 120, r.lessonMin || 60])].sort((a, b) => a - b).map((m) => `<option value="${m}"${(r.lessonMin || 60) === m ? ' selected' : ''}>${m} min</option>`).join('')}</select>
       </div>
       <div class="row"><button type="button" class="btn btn--primary" data-lesson>Salvează lecția</button>${r.lessonAt ? '<button type="button" class="btn btn--ghost" data-unlesson>Anulează lecția</button>' : ''}</div>
-    </div>
+    </div>`}
     <div class="note">
       <label for="n-${esc(r.id)}">Notă internă (doar voi o vedeți)</label>
       <textarea id="n-${esc(r.id)}" maxlength="2000" placeholder="ex. programat joi 18:00, teren 3">${esc(r.note)}</textarea>
@@ -299,6 +309,21 @@
       }
       return;
     }
+    if (e.target.closest('[data-unbook-req]')) {
+      const r = state.items.find((x) => x.id === id);
+      const notify = box.querySelector('[data-notify]')?.checked === true;
+      if (!confirm(`Anulezi rezervarea lui ${r?.name || ''}? Locul se eliberează pe site${notify ? ' și primește un email de anulare' : ''}.`)) return;
+      try {
+        const { item } = await api('unbook', { id, notify });
+        replaceItem(item);
+        renderRequests();
+        state.progAt = 0;
+        toast('Rezervarea a fost anulată.');
+      } catch (err) {
+        if (err.message !== 'auth') toast(err.status === 400 ? 'Rezervarea era deja anulată.' : 'Nu s-a putut anula.');
+      }
+      return;
+    }
     if (e.target.closest('[data-save]')) {
       try {
         const { item } = await api('update', { id, note: box.querySelector('textarea').value });
@@ -320,6 +345,325 @@
       } catch (err) {
         if (err.message !== 'auth') toast('Nu s-a putut șterge.');
       }
+    }
+  });
+
+  /* ---------- Program: orele care se pot rezerva de pe site ---------- */
+  const SL = {
+    format: { solo: 'Individual', duo: 'În doi', group: 'Grup' },
+    level: { any: 'Orice nivel', beg: 'Începători', int: 'Intermediari', adv: 'Avansați' },
+  };
+  const SRC = { week: 'săptămânal', once: 'o singură dată', ical: 'din iPhone' };
+  const WD = ['Luni', 'Marți', 'Miercuri', 'Joi', 'Vineri', 'Sâmbătă', 'Duminică'];
+  const hm = new Intl.DateTimeFormat('ro-RO', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  const dayHead = new Intl.DateTimeFormat('ro-RO', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' });
+  const shortDate = new Intl.DateTimeFormat('ro-RO', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const upper = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  const kindOf = (s) => `${SL.format[s.format] || s.format} · ${SL.level[s.level] || s.level}`;
+  const places = (n) => (n === 1 ? '1 loc' : `${n} locuri`);
+
+  async function loadProgram(sync = false) {
+    const btn = $('#p-refresh');
+    btn.classList.add('spin');
+    try {
+      state.prog = await api('slots', undefined, sync ? '&sync=1' : '');
+      state.progAt = Date.now();
+      renderProgram();
+    } catch (e) {
+      if (e.message !== 'auth') toast('Nu s-a putut încărca programul.');
+    } finally {
+      btn.classList.remove('spin');
+    }
+  }
+  $('#p-refresh').addEventListener('click', () => loadProgram());
+
+  function renderProgram() {
+    const p = state.prog;
+    if (!p) return;
+    // de azi încolo (lista de la server începe cu o săptămână în urmă)
+    const today0 = fromInput(`${toInput(Date.now()).slice(0, 10)}T00:00`);
+    const open = new Set([...document.querySelectorAll('.pslot[open]')].map((d) => d.dataset.id));
+    const groups = new Map();
+    for (const s of p.slots.filter((x) => x.start >= today0)) {
+      const k = toInput(s.start).slice(0, 10);
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(s);
+    }
+    $('#p-days').innerHTML = groups.size
+      ? [...groups.values()].map((ss) => `<div class="pday"><h3>${esc(upper(dayHead.format(ss[0].start)))}</h3>${ss.map((s) => slotCard(s, open.has(s.id))).join('')}</div>`).join('')
+      : '<div class="empty">Nicio oră în program în următoarele 6 săptămâni. Adaugă o oră săptămânală sau leagă Calendarul iPhone (mai jos).</div>';
+    const range = (t) => [t.from && `din ${shortDate.format(new Date(`${t.from}T12:00:00Z`))}`, t.until && `până la ${shortDate.format(new Date(`${t.until}T12:00:00Z`))}`].filter(Boolean).join(', ');
+    $('#p-tpls').innerHTML = p.tpls.length
+      ? `<ul class="tpls">${p.tpls.map((t) => `<li data-tpl="${esc(t.id)}">
+  <span class="tpl__day">${WD[t.wd - 1]}<b>${esc(t.time)}</b></span>
+  <span class="tpl__main"><b>${esc(t.title || kindOf(t))}</b><small>${esc([`${t.min} min`, t.title ? kindOf(t) : '', places(t.cap), range(t)].filter(Boolean).join(' · '))}</small></span>
+  <button type="button" class="btn btn--sm" data-tpl-edit>Editează</button>
+</li>`).join('')}</ul>`
+      : '<p class="muted small">Încă nicio oră săptămânală.</p>';
+    renderIcal();
+  }
+
+  function slotCard(s, open) {
+    const people = state.prog.people || {};
+    const who = (s.booked || []).map((id) => ({ id, ...(people[id] || { name: '(cerere ștearsă)' }) }));
+    const past = s.end < Date.now();
+    const full = s.n >= s.cap;
+    const kind = [s.custom ? kindOf(s) : '', `${s.min} min`, SRC[s.src]].filter(Boolean).join(' · ');
+    return `<details class="pslot${s.off ? ' is-off' : ''}${full ? ' is-full' : ''}${past ? ' is-past' : ''}" data-id="${esc(s.id)}"${open ? ' open' : ''}>
+  <summary>
+    <span class="pslot__time">${esc(hm.format(s.start))}<small>${esc(hm.format(s.end))}</small></span>
+    <span class="pslot__main"><b>${esc(s.title)}</b><small>${esc(kind)}${s.off ? ' · <em>anulată</em>' : ''}</small>${who.length ? `<span class="pslot__who">${esc(who.map((w) => w.name).join(', '))}</span>` : ''}</span>
+    <span class="pslot__n" aria-label="${s.n} din ${s.cap} locuri ocupate">${s.n}/${s.cap}</span>
+  </summary>
+  <div class="pslot__body">
+    ${who.length ? `<ul class="people">${who.map((w) => `<li><a href="#r=${esc(w.id)}">${esc(w.name)}</a><span class="muted small">${esc(phone(w.phone))}${w.manual ? ' · adăugat de voi' : ''}</span>${past ? '' : `<button type="button" class="btn btn--sm btn--ghost" data-unbook="${esc(w.id)}">Scoate</button>`}</li>`).join('')}</ul>` : '<p class="muted small">Nimeni înscris încă.</p>'}
+    ${s.note ? `<p class="small muted">Notă pe site: ${esc(s.note)}</p>` : ''}
+    ${who.length && !past && !s.off ? '<label class="check"><input type="checkbox" data-notify checked><span>Dacă anulez, anunță clienții pe email</span></label>' : ''}
+    <div class="row">
+      ${!s.off && !past && !full ? '<button type="button" class="btn btn--sm btn--primary" data-add>+ Adaugă client</button>' : ''}
+      ${s.src !== 'ical' ? `<button type="button" class="btn btn--sm" data-edit>${s.src === 'week' ? 'Editează (toate săptămânile)' : 'Editează'}</button>` : ''}
+      ${s.off ? '<button type="button" class="btn btn--sm" data-on>Reactivează</button>' : past ? '' : '<button type="button" class="btn btn--sm btn--danger" data-off>Anulează ora asta</button>'}
+    </div>
+    ${s.src === 'ical' ? '<p class="small muted">Vine din Calendarul iPhone (LectiiApp): ora și titlul se schimbă de acolo.</p>' : ''}
+  </div>
+</details>`;
+  }
+
+  $('#p-days').addEventListener('click', async (e) => {
+    const box = e.target.closest('.pslot');
+    if (!box || e.target.closest('summary')) return;
+    const s = state.prog?.slots.find((x) => x.id === box.dataset.id);
+    if (!s) return;
+    const notify = box.querySelector('[data-notify]')?.checked === true;
+    if (e.target.closest('[data-add]')) return openBook(s);
+    if (e.target.closest('[data-edit]')) {
+      if (s.src === 'week') return openEditor('tpl', state.prog.tpls.find((t) => t.id === s.tplId));
+      return openEditor('once', { id: s.onceId, start: s.start, format: s.format, level: s.level, min: s.min, cap: s.cap, title: s.custom ? s.title : '', note: s.note });
+    }
+    const un = e.target.closest('[data-unbook]');
+    if (un) {
+      const w = state.prog.people?.[un.dataset.unbook];
+      if (!confirm(`Scoți pe ${w?.name || 'client'} de la ora ${hm.format(s.start)}? Locul se eliberează pe site${notify ? ' și primește un email de anulare' : ''}.`)) return;
+      try {
+        await api('unbook', { id: un.dataset.unbook, notify });
+        state.loadedAt = 0;
+        toast('Rezervarea a fost anulată.');
+      } catch (err) {
+        if (err.message !== 'auth') toast(err.status === 400 ? 'Rezervarea era deja anulată.' : 'Nu s-a putut anula.');
+      }
+      return loadProgram();
+    }
+    if (e.target.closest('[data-off]')) {
+      const q = s.n
+        ? `Anulezi ora de ${hm.format(s.start)} (${s.title})? ${s.n === 1 ? 'Rezervarea se anulează' : `Cele ${s.n} rezervări se anulează`}${notify ? ', iar clienții primesc email' : ''}.`
+        : `Anulezi ora de ${hm.format(s.start)} (${s.title})? Dispare de pe site.`;
+      if (!confirm(q)) return;
+      try {
+        const r = await api('slot-off', { id: s.id, off: true, notify });
+        state.loadedAt = 0;
+        toast(r.cancelled ? `Ora a fost anulată (${r.cancelled} ${r.cancelled === 1 ? 'rezervare anulată' : 'rezervări anulate'}).` : 'Ora a fost anulată.');
+      } catch (err) {
+        if (err.message !== 'auth') toast('Nu s-a putut anula.');
+      }
+      return loadProgram();
+    }
+    if (e.target.closest('[data-on]')) {
+      try {
+        await api('slot-off', { id: s.id, off: false });
+        toast('Ora apare din nou pe site.');
+      } catch (err) {
+        if (err.message !== 'auth') toast('Nu s-a putut.');
+      }
+      return loadProgram();
+    }
+  });
+  $('#p-tpls').addEventListener('click', (e) => {
+    const li = e.target.closest('[data-tpl]');
+    if (li && e.target.closest('[data-tpl-edit]')) openEditor('tpl', state.prog.tpls.find((t) => t.id === li.dataset.tpl));
+  });
+
+  // Fereastra pentru o oră: săptămânală (șablon) sau o singură dată
+  const dSlot = $('#d-slot');
+  const fSlot = $('#f-slot');
+  const fv = (n) => fSlot.elements.namedItem(n);
+  const CAP = { solo: 1, duo: 2, group: 4 };
+  let editing = null;
+  for (const d of document.querySelectorAll('dialog.sheet')) {
+    d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
+  }
+  function setSelect(sel, v) {
+    const val = String(v);
+    if (![...sel.options].some((o) => o.value === val)) sel.add(new Option(`${val} min`, val));
+    sel.value = val;
+  }
+  function openEditor(kind, item) {
+    editing = { kind, id: item?.id || '' };
+    fSlot.reset();
+    dSlot.dataset.kind = kind;
+    dSlot.classList.toggle('is-edit', Boolean(item));
+    $('#d-slot-title').textContent = item
+      ? (kind === 'tpl' ? 'Editează ora săptămânală' : 'Editează ora')
+      : (kind === 'tpl' ? 'Oră săptămânală nouă' : 'Oră nouă, o singură dată');
+    const tomorrow = `${toInput(Date.now() + 86400000).slice(0, 10)}T18:00`;
+    const v = item || { wd: 2, time: '18:00', format: 'group', level: 'any', min: 60, cap: 4, title: '', note: '', from: '', until: '' };
+    fv('wd').value = String(v.wd || 2);
+    fv('time').value = v.time || '18:00';
+    fv('start').value = v.start ? toInput(v.start) : tomorrow;
+    fv('format').value = v.format || 'group';
+    fv('level').value = v.level || 'any';
+    setSelect(fv('min'), v.min || 60);
+    fv('cap').value = String(v.cap || CAP[v.format] || 1);
+    fv('title').value = v.title || '';
+    fv('note').value = v.note || '';
+    fv('from').value = v.from || '';
+    fv('until').value = v.until || '';
+    $('#d-slot-msg').textContent = '';
+    dSlot.showModal();
+  }
+  // formatul schimbă numărul obișnuit de locuri (individual 1, în doi 2, grup 4)
+  fv('format').addEventListener('change', (e) => { fv('cap').value = String(CAP[e.target.value] || 1); });
+  $('#p-add-week').addEventListener('click', () => openEditor('tpl'));
+  $('#p-add-once').addEventListener('click', () => openEditor('once'));
+
+  fSlot.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = $('#d-slot-msg');
+    const data = {
+      id: editing.id || undefined, format: fv('format').value, level: fv('level').value,
+      min: Number(fv('min').value), cap: Number(fv('cap').value), title: fv('title').value, note: fv('note').value,
+    };
+    if (editing.kind === 'tpl') {
+      Object.assign(data, { wd: Number(fv('wd').value), time: fv('time').value, from: fv('from').value, until: fv('until').value });
+      if (!/^\d{2}:\d{2}$/.test(data.time)) return void (msg.textContent = 'Alege ora.');
+    } else {
+      data.start = fromInput(fv('start').value);
+      if (!Number.isFinite(data.start)) return void (msg.textContent = 'Alege data și ora.');
+    }
+    if (!(data.cap >= 1 && data.cap <= 8)) return void (msg.textContent = 'Locuri: între 1 și 8.');
+    const btn = fSlot.querySelector('[type=submit]');
+    btn.disabled = true;
+    try {
+      await api(editing.kind === 'tpl' ? 'tpl-save' : 'once-save', data);
+      dSlot.close();
+      toast('Salvat. Apare pe site imediat.');
+      loadProgram();
+    } catch (err) {
+      if (err.message === 'auth') return;
+      msg.textContent = err.status === 409
+        ? `Ora are deja ${err.data?.n > 1 ? `${err.data.n} rezervări` : 'rezervări'}. Anulează-le întâi din listă sau păstrează ziua și ora (restul se poate schimba).`
+        : err.status === 400 ? 'Verifică ziua, ora, durata și locurile.' : 'Nu s-a putut salva. Încearcă din nou.';
+    } finally {
+      btn.disabled = false;
+    }
+  });
+  $('#d-slot-del').addEventListener('click', async () => {
+    if (!editing?.id) return;
+    const tpl = editing.kind === 'tpl';
+    if (!confirm(tpl ? 'Ștergi ora săptămânală? Dispare din toate săptămânile viitoare.' : 'Ștergi ora asta din program?')) return;
+    try {
+      await api(tpl ? 'tpl-del' : 'once-del', { id: editing.id });
+      dSlot.close();
+      toast('Ora a fost ștearsă.');
+      loadProgram();
+    } catch (err) {
+      if (err.message === 'auth') return;
+      $('#d-slot-msg').textContent = err.status === 409
+        ? 'Are rezervări în viitor. Anulează-le întâi din listă (butonul „Anulează ora asta”).'
+        : 'Nu s-a putut șterge.';
+    }
+  });
+
+  // Fereastra „Adaugă un client” într-o oră din program
+  const dBook = $('#d-book');
+  const fBook = $('#f-book');
+  let bookSlot = null;
+  function openBook(s) {
+    bookSlot = s;
+    fBook.reset();
+    $('#d-book-slot').textContent = `${upper(dayHead.format(s.start))}, ${hm.format(s.start)} · ${s.title} · ${s.n}/${s.cap} ocupate`;
+    $('#d-book-msg').textContent = '';
+    dBook.showModal();
+  }
+  fBook.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const el = fBook.elements;
+    const msg = $('#d-book-msg');
+    const data = {
+      slotId: bookSlot.id, name: el.namedItem('name').value, phone: el.namedItem('phone').value,
+      email: el.namedItem('email').value.trim(), note: el.namedItem('note').value, confirm: el.namedItem('confirm').checked,
+    };
+    if (data.name.trim().length < 2) return void (msg.textContent = 'Scrie numele.');
+    const btn = fBook.querySelector('[type=submit]');
+    btn.disabled = true;
+    try {
+      await api('book-admin', data);
+      dBook.close();
+      state.loadedAt = 0;
+      toast(`${data.name.trim()} a fost adăugat în program.`);
+      loadProgram();
+    } catch (err) {
+      if (err.message === 'auth') return;
+      const f = err.data?.fields || [];
+      msg.textContent = err.status === 409 ? (err.data?.error === 'again' ? 'Numărul ăsta e deja înscris la ora asta.' : 'Ora s-a umplut între timp.')
+        : err.status === 404 ? 'Ora nu mai e în program.'
+        : f.includes('phone') ? 'Telefonul nu pare bun (ex. 0733 222 111).'
+        : f.includes('email') ? 'Emailul nu pare bun.'
+        : 'Nu s-a putut adăuga.';
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  // Calendarul iPhone „LectiiApp”, legat prin linkul lui public
+  function renderIcal() {
+    const { url, status } = state.prog.ical || {};
+    const input = $('#ical-url');
+    if (document.activeElement !== input) input.value = url || '';
+    $('#ical-sync').hidden = !url;
+    $('#ical-off').hidden = !url;
+    const n = state.prog.slots.filter((s) => s.src === 'ical' && s.start >= Date.now()).length;
+    const st = $('#ical-state');
+    st.className = 'ical-state';
+    if (!url) {
+      st.textContent = 'Neconectat. Leagă-l ca să poți pune ore în program direct din Calendarul iPhone.';
+    } else if (status?.ok) {
+      st.classList.add('is-ok');
+      st.textContent = `✓ Conectat · ${n === 1 ? '1 oră viitoare' : `${n} ore viitoare`} din LectiiApp · verificat ${ago(status.at)}`;
+    } else {
+      st.classList.add('is-err');
+      st.textContent = `Nu am putut citi calendarul${status?.err ? ` (${status.err})` : ''}. Verifică dacă „Calendar public” e încă pornit pe iPhone.`;
+    }
+  }
+  $('#ical-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const url = $('#ical-url').value.trim();
+    if (!url) return toast('Lipește întâi linkul.');
+    const btn = e.currentTarget.querySelector('[type=submit]');
+    btn.disabled = true;
+    try {
+      const r = await api('ical-set', { url });
+      toast(r.status?.ok ? 'Calendarul e legat.' : 'Salvat, dar calendarul nu răspunde încă.');
+      loadProgram();
+    } catch (err) {
+      if (err.message !== 'auth') toast(err.status === 400 ? 'Linkul nu pare de la un calendar iCloud, Google sau Outlook.' : 'Nu s-a putut salva.');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+  $('#ical-sync').addEventListener('click', async (e) => {
+    e.currentTarget.disabled = true;
+    await loadProgram(true);
+    e.currentTarget.disabled = false;
+    toast('Sincronizat.');
+  });
+  $('#ical-off').addEventListener('click', async () => {
+    if (!confirm('Deconectezi Calendarul iPhone? Orele din LectiiApp dispar de pe site (rezervările făcute rămân în Cereri).')) return;
+    try {
+      await api('ical-set', { url: '' });
+      toast('Calendarul a fost deconectat.');
+      loadProgram();
+    } catch (err) {
+      if (err.message !== 'auth') toast('Nu s-a putut.');
     }
   });
 
@@ -683,6 +1027,7 @@
   // Când revii în aplicație, cererile se reîncarcă singure
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && state.me && !$('#v-requests').hidden && Date.now() - state.loadedAt > 20000) loadRequests();
+    if (document.visibilityState === 'visible' && state.me && !$('#v-program').hidden && Date.now() - state.progAt > 20000) loadProgram();
   });
 
   /* ---------- Pornire ---------- */

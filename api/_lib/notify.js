@@ -3,6 +3,7 @@
 import { createHash } from 'node:crypto';
 import { SITE } from './http.js';
 import { label, labels, summary } from './fields.js';
+import { slotTitle, slotWhen } from './slots.js';
 import { redis, toObject } from './redis.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -54,7 +55,11 @@ const shell = (inner) => `<!doctype html><html><body style="margin:0;padding:24p
 // Mailul complet către contact@ (cu Reply-To la cel care a scris, ca „Răspunde” să meargă direct la el)
 export function mailOwner(r) {
   const s = summary(r, 'ro');
-  const hi = `Salut, ${firstName(r.name)}! Am primit cererea ta de antrenament de pe horianedelcu.com.`;
+  const bk = Boolean(r.slot);
+  const hi = bk
+    ? `Salut, ${firstName(r.name)}! Am primit rezervarea ta pentru ${slotWhen(r.slot.start)}. Ne vedem la Magic Smash Club!`
+    : `Salut, ${firstName(r.name)}! Am primit cererea ta de antrenament de pe horianedelcu.com.`;
+  const what = bk ? 'Rezervare nouă' : 'Cerere nouă de antrenament';
   const wa = `https://wa.me/${digits(r.phone)}?text=${encodeURIComponent(hi)}`;
   const admin = `${SITE}/admin/#r=${r.id}`;
   const rows = s.full.split('\n').map((line) => {
@@ -64,10 +69,10 @@ export function mailOwner(r) {
   return sendMail({
     to: process.env.NOTIFY_EMAIL || process.env.SMTP_USER,
     replyTo: { name: r.name, address: r.email },
-    subject: `Cerere antrenament: ${r.name} · ${label('level', r.level)}`,
-    text: `Cerere nouă de antrenament (${when(r.at)})\n\n${s.full}\n\nWhatsApp: ${wa}\nAdmin: ${admin}\n\nRăspunde la acest email ca să-i scrii direct lui ${firstName(r.name)}.`,
+    subject: bk ? `Rezervare: ${r.name} · ${slotWhen(r.slot.start)}` : `Cerere antrenament: ${r.name} · ${label('level', r.level)}`,
+    text: `${what} (${when(r.at)})\n\n${s.full}\n\nWhatsApp: ${wa}\nAdmin: ${admin}\n\nRăspunde la acest email ca să-i scrii direct lui ${firstName(r.name)}.`,
     html: shell(`<p style="margin:0 0 4px;color:#5d6478;font-size:13px">${esc(when(r.at))} · ${r.lang === 'en' ? 'site EN' : 'site RO'}</p>
-<h1 style="margin:0 0 18px;font-size:22px">Cerere nouă de antrenament</h1>
+<h1 style="margin:0 0 18px;font-size:22px">${what}</h1>
 <div style="margin-bottom:14px">${btn(wa, 'Scrie pe WhatsApp', '#25d366', '#0b0d14')}${btn(`tel:${r.phone}`, 'Sună')}${btn(admin, 'Deschide în admin', '#d4ff3f', '#0a1640')}</div>
 <table style="border-collapse:collapse;font-size:15px;line-height:1.45">${rows}</table>
 <p style="margin:18px 0 0;color:#5d6478;font-size:13px">Răspunde la acest email ca să-i scrii direct lui ${esc(firstName(r.name))}.</p>`),
@@ -77,6 +82,7 @@ export function mailOwner(r) {
 // Confirmarea către cel care a trimis cererea. Conține doar opțiunile bifate (texte fixe), nimic scris de el,
 // ca formularul să nu poată fi folosit pentru a trimite mesaje arbitrare altor oameni.
 export function mailRequester(r) {
+  if (r.slot) return mailBooked(r);
   const en = r.lang === 'en';
   const lines = [
     [en ? 'Level' : 'Nivel', label('level', r.level, r.lang)],
@@ -97,6 +103,63 @@ export function mailRequester(r) {
 <table style="border-collapse:collapse;font-size:15px;line-height:1.45;margin-bottom:16px">${lines.map(([k, v]) => `<tr><td style="padding:5px 12px 5px 0;color:#5d6478">${esc(k)}</td><td style="padding:5px 0">${esc(v)}</td></tr>`).join('')}</table>
 <p style="margin:0 0 18px;font-size:15px">${esc(outro)}</p>
 <p style="margin:0;font-weight:700">Horia Nedelcu</p><p style="margin:2px 0 0"><a href="${SITE}${en ? '/en' : '/'}" style="color:#2347e8">${SITE.replace(/^https?:\/\//, '')}</a></p>`),
+  });
+}
+
+// Lecția ca fișier de calendar atașat, ca omul s-o pună în calendarul lui dintr-o atingere
+function lessonIcs(r, cancel = false) {
+  const st = (ms) => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  const e = (s) => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
+  return [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//horianedelcu.com//Lectii//RO', `METHOD:${cancel ? 'CANCEL' : 'PUBLISH'}`,
+    'BEGIN:VEVENT', `UID:${r.id}@horianedelcu.com`, `DTSTAMP:${st(Date.now())}`, `SEQUENCE:${cancel ? 1 : 0}`,
+    `DTSTART:${st(r.slot.start)}`, `DTEND:${st(r.slot.start + r.slot.min * 60000)}`,
+    `SUMMARY:${e(`${r.lang === 'en' ? 'Padel with' : 'Padel cu'} Horia Nedelcu · ${slotTitle(r.slot, r.lang)}`)}`, `LOCATION:${e('Magic Smash Club, București')}`,
+    cancel ? 'STATUS:CANCELLED' : 'STATUS:CONFIRMED', 'END:VEVENT', 'END:VCALENDAR',
+  ].join('\r\n');
+}
+
+// Confirmarea unei rezervări. Doar texte fixe și detaliile slotului (scrise de Horia), nimic scris de client.
+function mailBooked(r) {
+  const en = r.lang === 'en';
+  const lines = [
+    [en ? 'When' : 'Când', slotWhen(r.slot.start, r.lang)],
+    [en ? 'Duration' : 'Durata', `${r.slot.min} min`],
+    [en ? 'Lesson' : 'Lecția', slotTitle(r.slot, r.lang)],
+    [en ? 'Where' : 'Unde', `Magic Smash Club, ${en ? 'Bucharest' : 'București'}${r.slot.note ? ` · ${r.slot.note}` : ''}`],
+  ];
+  const intro = en
+    ? 'Thanks! Your spot is booked. If anything changes, we will let you know on WhatsApp or by phone.'
+    : 'Mulțumim! Locul tău e rezervat. Dacă se schimbă ceva, te anunțăm pe WhatsApp sau la telefon.';
+  const outro = en ? 'Can’t make it anymore? Just reply to this email and we will free up the spot.' : 'Nu mai poți ajunge? Răspunde la acest email și eliberăm locul.';
+  return sendMail({
+    to: r.email,
+    subject: en ? 'Your spot is booked · Horia Nedelcu' : 'Locul tău e rezervat · Horia Nedelcu',
+    text: `${en ? 'Hi!' : 'Salut!'}\n\n${intro}\n\n${lines.map(([k, v]) => `${k}: ${v}`).join('\n')}\n\n${outro}\n\nHoria Nedelcu · ${SITE}`,
+    html: shell(`<p style="margin:0 0 14px;font-size:16px">${en ? 'Hi!' : 'Salut!'}</p>
+<p style="margin:0 0 16px;font-size:15px;line-height:1.55">${esc(intro)}</p>
+<table style="border-collapse:collapse;font-size:15px;line-height:1.45;margin-bottom:16px">${lines.map(([k, v]) => `<tr><td style="padding:5px 12px 5px 0;color:#5d6478">${esc(k)}</td><td style="padding:5px 0;font-weight:600">${esc(v)}</td></tr>`).join('')}</table>
+<p style="margin:0 0 18px;font-size:15px">${esc(outro)}</p>
+<p style="margin:0;font-weight:700">Horia Nedelcu</p><p style="margin:2px 0 0"><a href="${SITE}${en ? '/en' : '/'}" style="color:#2347e8">${SITE.replace(/^https?:\/\//, '')}</a></p>`),
+    icalEvent: { filename: 'lectie-padel.ics', method: 'PUBLISH', content: lessonIcs(r) },
+  });
+}
+
+// Anunțul către client când Horia anulează lecția (rezervarea sau tot slotul)
+export function mailCancelled(r) {
+  if (!r.slot || !r.email) return Promise.resolve('skip');
+  const en = r.lang === 'en';
+  const text = en
+    ? `Unfortunately the lesson on ${slotWhen(r.slot.start, 'en')} (${slotTitle(r.slot, 'en')}) has been cancelled. We will get in touch to find another time.`
+    : `Din păcate, lecția din ${slotWhen(r.slot.start)} (${r.slot.title}) a fost anulată. Te contactăm ca să găsim altă oră.`;
+  return sendMail({
+    to: r.email,
+    subject: en ? 'Lesson cancelled · Horia Nedelcu' : 'Lecția a fost anulată · Horia Nedelcu',
+    text: `${en ? 'Hi!' : 'Salut!'}\n\n${text}\n\nHoria Nedelcu · ${SITE}`,
+    html: shell(`<p style="margin:0 0 14px;font-size:16px">${en ? 'Hi!' : 'Salut!'}</p>
+<p style="margin:0 0 18px;font-size:15px;line-height:1.55">${esc(text)}</p>
+<p style="margin:0;font-weight:700">Horia Nedelcu</p><p style="margin:2px 0 0"><a href="${SITE}${en ? '/en' : '/'}" style="color:#2347e8">${SITE.replace(/^https?:\/\//, '')}</a></p>`),
+    icalEvent: { filename: 'lectie-padel.ics', method: 'CANCEL', content: lessonIcs(r, true) },
   });
 }
 
@@ -148,8 +211,8 @@ export async function notifyNewRequest(r) {
   const jobs = {
     email: timeout(mailOwner(r), 15000, 'email'),
     confirm: timeout(mailRequester(r), 15000, 'confirm'),
-    push: timeout(sendPush({ title: 'Cerere nouă de antrenament', body: `${firstName(r.name)} · ${s.short}`, url: `/admin/#r=${r.id}`, tag: r.id }), 12000, 'push'),
-    whatsapp: timeout(sendWhatsApp(`Cerere nouă de antrenament pe horianedelcu.com. Detalii: ${SITE}/admin/#r=${r.id}`), 12000, 'whatsapp'),
+    push: timeout(sendPush({ title: r.slot ? 'Rezervare nouă' : 'Cerere nouă de antrenament', body: `${firstName(r.name)} · ${s.short}`, url: `/admin/#r=${r.id}`, tag: r.id }), 12000, 'push'),
+    whatsapp: timeout(sendWhatsApp(`${r.slot ? 'Rezervare nouă' : 'Cerere nouă de antrenament'} pe horianedelcu.com. Detalii: ${SITE}/admin/#r=${r.id}`), 12000, 'whatsapp'),
   };
   const keys = Object.keys(jobs);
   const res = await Promise.allSettled(Object.values(jobs));

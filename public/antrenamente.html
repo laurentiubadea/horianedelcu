@@ -197,7 +197,7 @@
           "name": "Cum rezerv o lecție de padel cu Horia Nedelcu?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Completezi formularul de pe această pagină cu nivelul tău, formatul dorit și când poți. Cererea ajunge imediat la Horia, iar echipa lui revine pe WhatsApp sau la telefon ca să stabilească ziua, ora și terenul."
+            "text": "În formularul de pe această pagină vezi orele libere din programul lui Horia: alegi una și locul e rezervat pe loc, cu confirmare pe email. Dacă nicio oră nu ți se potrivește, ne spui nivelul tău și când poți, iar echipa lui revine pe WhatsApp sau la telefon."
           }
         },
         {
@@ -355,9 +355,9 @@
           <div>
             <h3 data-i18n="train.how">Cum funcționează</h3>
             <ol class="train__steps">
-              <li data-i18n="train.s1">Completezi formularul. Durează un minut.</li>
+              <li data-i18n="train.s1">Alegi o oră liberă din program sau ne spui când poți.</li>
               <li data-i18n="train.s2">Cererea ajunge imediat pe telefonul lui Horia.</li>
-              <li data-i18n="train.s3">Revenim pe WhatsApp sau la telefon ca să stabilim ziua, ora și terenul.</li>
+              <li data-i18n="train.s3">Primești confirmarea pe email și revenim pe WhatsApp dacă mai e ceva de stabilit.</li>
             </ol>
           </div>
         </div>
@@ -368,8 +368,8 @@
       <div class="wrap train">
         <div class="train__text">
           <p class="kicker" data-i18n="lp.form.kicker">Rezervare</p>
-          <h2 id="form-title" data-i18n="lp.form.title">Cere o lecție</h2>
-          <p class="train__lede" data-i18n="lp.form.sub">Spune-ne ce nivel ai și când poți. Revenim pe WhatsApp sau la telefon ca să stabilim ziua, ora și terenul.</p>
+          <h2 id="form-title" data-i18n="lp.form.title">Rezervă o lecție</h2>
+          <p class="train__lede" data-i18n="lp.form.sub">Alege o oră liberă din programul lui Horia și locul e al tău. Dacă nicio oră nu ți se potrivește, spune-ne când poți și revenim cu o propunere.</p>
           <p class="train__where">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.1-7-11.5A7 7 0 0 1 19 9.5C19 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
             <span data-i18n="train.where">Magic Smash Club, București</span>
@@ -378,6 +378,17 @@
         <!-- seo:tform (copiat de build-seo din index.html) -->
         <form class="tform" id="tform" method="post" novalidate>
           <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <!-- programul lui Horia (din /api/training); fără ore libere în program, formularul rămâne o simplă cerere -->
+          <div class="tmode" id="tmode" role="radiogroup" aria-label="Cum rezervi" data-i18n-label="tf.mode" hidden>
+            <label class="tmode__opt"><input type="radio" name="mode" value="slot" checked><span data-i18n="tf.mode.slot">Alege o oră</span></label>
+            <label class="tmode__opt"><input type="radio" name="mode" value="req"><span data-i18n="tf.mode.req">Propune tu ziua</span></label>
+          </div>
+          <fieldset class="slots" id="slots" data-field="slot" hidden>
+            <legend><span data-i18n="tf.slot">Ziua și ora</span> <small data-i18n="tf.slot.tz">(ora României)</small></legend>
+            <div class="slots__days" id="slot-days"></div>
+            <div class="slots__list" id="slot-list"></div>
+            <p class="slots__pick" id="slot-pick" aria-live="polite"></p>
+          </fieldset>
           <div class="tform__row">
             <label class="field" data-field="name"><span data-i18n="tf.name">Nume și prenume</span><input name="name" required maxlength="100" autocomplete="name"></label>
             <label class="field" data-field="phone"><span data-i18n="tf.phone">Telefon (WhatsApp)</span><input name="phone" type="tel" required maxlength="22" autocomplete="tel" inputmode="tel" placeholder="+40 7xx xxx xxx"></label>
@@ -411,7 +422,7 @@
           </fieldset>
           <label class="field" data-field="message"><span><span data-i18n="tf.message">Altceva ce trebuie să știm</span> <small data-i18n="tf.opt">(opțional)</small></span><textarea name="message" rows="3" maxlength="2000"></textarea></label>
           <label class="consent" data-field="consent"><input type="checkbox" name="consent"><span data-i18n="tf.consent">Sunt de acord să fiu contactat pe WhatsApp, telefon sau email pentru această cerere.</span></label>
-          <button class="btn btn--court" type="submit" data-i18n="tf.send">Trimite cererea</button>
+          <button class="btn btn--court" type="submit"><span class="tf-req" data-i18n="tf.send">Trimite cererea</span><span class="tf-book" data-i18n="tf.book">Rezervă locul</span></button>
           <p class="tform__status" id="tform-status" role="status"></p>
           <p class="tform__privacy" data-i18n="tf.privacy">Datele tale sunt văzute doar de echipa lui Horia și sunt folosite doar ca să te contactăm pentru antrenament. Cererile se șterg după cel mult 12 luni sau oricând ne ceri.</p>
         </form>
@@ -428,7 +439,7 @@
         <div class="faq__list">
           <!-- seo:faq -->
           <details class="faq__item"><summary>Unde ține Horia Nedelcu lecții de padel?</summary><p>La Magic Smash Club din București, clubul unde se și antrenează.</p></details>
-          <details class="faq__item"><summary>Cum rezerv o lecție de padel cu Horia Nedelcu?</summary><p>Completezi formularul de pe această pagină cu nivelul tău, formatul dorit și când poți. Cererea ajunge imediat la Horia, iar echipa lui revine pe WhatsApp sau la telefon ca să stabilească ziua, ora și terenul.</p></details>
+          <details class="faq__item"><summary>Cum rezerv o lecție de padel cu Horia Nedelcu?</summary><p>În formularul de pe această pagină vezi orele libere din programul lui Horia: alegi una și locul e rezervat pe loc, cu confirmare pe email. Dacă nicio oră nu ți se potrivește, ne spui nivelul tău și când poți, iar echipa lui revine pe WhatsApp sau la telefon.</p></details>
           <details class="faq__item"><summary>Pentru ce nivel sunt lecțiile?</summary><p>Pentru orice nivel: dacă abia începi, dacă joci de câteva luni, dacă joci regulat sau dacă joci turnee.</p></details>
           <details class="faq__item"><summary>Ce fel de lecții sunt?</summary><p>Lecții individuale (1 la 1), lecții în doi și lecții în grup de 3–4 jucători.</p></details>
           <details class="faq__item"><summary>Pe ce se poate lucra la o lecție?</summary><p>Pe tehnica loviturilor, pe poziționare și tactică, pe jocul la fileu și smash sau pe pregătirea pentru turnee.</p></details>

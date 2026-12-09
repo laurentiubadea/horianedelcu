@@ -1,3 +1,5 @@
+import { slotWhen } from './slots.js';
+
 // Opțiunile din formularul de antrenament. Cheile sunt cele trimise de pagină; textele apar în emailuri și în dashboard.
 export const FIELDS = {
   level: {
@@ -27,6 +29,9 @@ export const KEYS = Object.fromEntries(Object.entries(FIELDS).map(([k, v]) => [k
 export const label = (field, key, lang = 'ro') => FIELDS[field]?.[key]?.[lang] || key;
 export const labels = (field, keys, lang = 'ro') => (keys || []).map((k) => label(field, k, lang)).join(', ');
 
+// Slotul rezervat, pe un rând: „marți, 16 decembrie, 18:00 · 90 min · Grup intermediari”
+export const slotLine = (s, lang = 'ro') => `${slotWhen(s.start, lang)} · ${s.min} min · ${s.title}`;
+
 // Textul cererii, pentru email (complet) și notificare (scurt)
 export function summary(r, lang = 'ro') {
   const en = lang === 'en';
@@ -36,12 +41,13 @@ export function summary(r, lang = 'ro') {
     ['Email', r.email],
     [en ? 'Level' : 'Nivel', label('level', r.level, lang)],
     ['Format', label('format', r.format, lang)],
-    [en ? 'Available' : 'Disponibil', labels('when', r.when, lang)],
+    r.slot ? [en ? 'Lesson' : 'Lecția', slotLine(r.slot, lang)] : [en ? 'Available' : 'Disponibil', labels('when', r.when, lang)],
     [en ? 'Goals' : 'Obiective', labels('goals', r.goals, lang) || '–'],
     [en ? 'Message' : 'Mesaj', r.message || '–'],
   ];
   return {
     full: lines.map(([k, v]) => `${k}: ${v}`).join('\n'),
-    short: [label('level', r.level, lang), label('format', r.format, lang), labels('when', r.when, lang)].join(' · '),
+    short: r.slot ? [slotWhen(r.slot.start, lang), r.slot.title].join(' · ')
+      : [label('level', r.level, lang), label('format', r.format, lang), labels('when', r.when, lang)].join(' · '),
   };
 }

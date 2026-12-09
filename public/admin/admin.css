@@ -171,7 +171,7 @@ input:focus, textarea:focus { outline: none; border-color: var(--court); box-sha
 
 /* Tab bar jos, ca în aplicațiile iOS */
 .tabs {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: grid; grid-template-columns: repeat(4, 1fr);
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: grid; grid-template-columns: repeat(5, 1fr);
   background: #ffffffee; backdrop-filter: saturate(1.4) blur(14px); -webkit-backdrop-filter: saturate(1.4) blur(14px);
   border-top: 1px solid var(--line); padding: 6px 8px calc(6px + var(--safe-b));
 }
@@ -212,3 +212,69 @@ input:focus, textarea:focus { outline: none; border-color: var(--court); box-sha
 .gtable td:first-child { white-space: normal; overflow-wrap: anywhere; min-width: 9em; }
 .gtable tr:last-child td { border-bottom: 0; }
 #g-body { display: grid; gap: 14px; }
+
+/* Program: orele din care clienții rezervă pe site */
+.btn--sm { min-height: 38px; padding: 0 13px; font-size: 14px; }
+.pdays { display: grid; gap: 18px; }
+.pday { display: grid; gap: 8px; }
+.pday h3 { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.pslot { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.pslot[open] { border-color: #c9d0e3; box-shadow: 0 6px 24px -12px #0a164033; }
+.pslot > summary { list-style: none; cursor: pointer; padding: 12px 14px; display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; }
+.pslot > summary::-webkit-details-marker { display: none; }
+.pslot__time { display: grid; font: 400 22px/1 Anton, Impact, "Arial Narrow", sans-serif; color: var(--navy); font-variant-numeric: tabular-nums; min-width: 3em; }
+.pslot__time small { font: 600 12px/1.4 Inter, sans-serif; color: var(--muted); }
+.pslot__main { display: grid; gap: 1px; min-width: 0; }
+.pslot__main b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pslot__main small { font-size: 13px; color: var(--muted); }
+.pslot__main em { font-style: normal; color: var(--danger); font-weight: 600; }
+.pslot__who { font-size: 13px; color: var(--court); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pslot__n { font: 400 20px/1 Anton, Impact, "Arial Narrow", sans-serif; padding: 6px 10px; border-radius: 10px; background: var(--soft); color: var(--muted); font-variant-numeric: tabular-nums; }
+.pslot:has(.pslot__who) .pslot__n { background: var(--blue-bg); color: var(--court); }
+.pslot.is-full .pslot__n { background: var(--ok-bg); color: var(--ok); }
+.pslot.is-off { background: var(--bg); }
+.pslot.is-off .pslot__time, .pslot.is-off .pslot__main b { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1px; }
+.pslot.is-past { opacity: 0.6; }
+.pslot__body { padding: 0 14px 14px; display: grid; gap: 12px; }
+.people { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.people li { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; align-items: center; padding: 8px 10px; border-radius: 12px; background: var(--bg); }
+.people li a { font-weight: 700; text-decoration: none; color: var(--ink); overflow-wrap: anywhere; }
+.people li .muted { grid-column: 1; }
+.people li .btn { grid-column: 2; grid-row: 1 / span 2; }
+.check { display: flex; gap: 10px; align-items: center; font-size: 14px; cursor: pointer; }
+.check input { width: 20px; height: 20px; min-height: 0; margin: 0; accent-color: var(--navy); flex: none; }
+.tpls { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.tpls li { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.tpls li:first-child { border-top: 0; padding-top: 0; }
+.tpl__day { display: grid; font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; min-width: 5.5em; }
+.tpl__day b { font: 400 20px/1.1 Anton, Impact, "Arial Narrow", sans-serif; color: var(--navy); letter-spacing: 0; }
+.tpl__main { display: grid; min-width: 0; }
+.tpl__main b { font-size: 15px; }
+.tpl__main small { font-size: 13px; color: var(--muted); }
+.ical-state { margin: 0 0 12px; font-size: 15px; }
+.ical-state.is-ok { color: var(--ok); font-weight: 600; }
+.ical-state.is-err { color: var(--danger); }
+.ical-form { display: grid; gap: 8px; }
+.howto { margin-top: 12px; }
+.howto summary { cursor: pointer; font-weight: 600; color: var(--court); font-size: 14px; }
+.howto .steps { margin-top: 10px; }
+.req-lesson.is-off { color: var(--muted); text-decoration: line-through; }
+
+/* Ferestrele de jos (foaie, ca pe iPhone); pe ecrane mari, în mijloc */
+dialog.sheet {
+  width: 100%; max-width: 560px; margin: auto auto 0; padding: 0; border: 0; border-radius: 20px 20px 0 0;
+  background: var(--card); color: var(--ink); max-height: 92dvh; overflow: auto; box-shadow: 0 -10px 40px -12px #0a164055;
+}
+dialog.sheet::backdrop { background: #0a164066; }
+dialog.sheet[open] { animation: sheet-in 280ms var(--ease-out); }
+@keyframes sheet-in { from { transform: translateY(32px); opacity: 0; } }
+@media (min-width: 640px) { dialog.sheet { margin: auto; border-radius: 20px; } }
+.sheet__form { display: grid; gap: 12px; padding: 18px 16px calc(18px + var(--safe-b)); }
+.sheet__form h2 { font-size: 19px; margin: 0; }
+.sheet__form label:not(.check) { display: grid; gap: 5px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.sheet__form label:not(.check) > input, .sheet__form label:not(.check) > select, .sheet__form label:not(.check) > textarea { color: var(--ink); font-weight: 400; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.grid2 > label { min-width: 0; }
+#d-slot[data-kind="tpl"] .only-once, #d-slot[data-kind="once"] .only-tpl, #d-slot:not(.is-edit) .only-edit { display: none; }
+select { appearance: none; -webkit-appearance: none; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235d6478' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center / 16px; padding-right: 36px; }
+@media (prefers-reduced-motion: reduce) { dialog.sheet[open] { animation: sheet-fade 150ms ease; } @keyframes sheet-fade { from { opacity: 0; } } }

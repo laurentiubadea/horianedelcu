@@ -250,7 +250,7 @@
           "name": "Where does Horia Nedelcu train and give padel lessons?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "At Magic Smash Club in Bucharest, where he trains and teaches padel as a Padel MBA certified coach. To book a lesson, fill in the “Train with Horia” form on this site: pick your level, format (one-to-one, two players or a group) and when you are free, and the team gets back to you on WhatsApp or by phone."
+            "text": "At Magic Smash Club in Bucharest, where he trains and teaches padel as a Padel MBA certified coach. To book a lesson, use the “Train with Horia” form on this site: pick a free slot from his schedule, or tell us your level, the format (one-to-one, two players or a group) and when you are free, and the team gets back to you on WhatsApp or by phone."
           }
         },
         {
@@ -844,12 +844,12 @@
         <div class="train__text" data-reveal>
           <p class="kicker" data-i18n="train.kicker">Padel lessons</p>
           <h2 id="train-title" data-i18n="train.title">Train with Horia</h2>
-          <p class="train__lede" data-i18n="train.sub">Lessons at Magic Smash Club in Bucharest with Horia, a Padel MBA certified coach. Tell us your level and when you are free, and we will come back with a day and time.</p>
+          <p class="train__lede" data-i18n="train.sub">Lessons at Magic Smash Club in Bucharest with Horia, a Padel MBA certified coach. Pick a free slot from his schedule, or tell us when you are free and we will suggest a time.</p>
           <h3 class="train__how" data-i18n="train.how">How it works</h3>
           <ol class="train__steps">
-            <li data-i18n="train.s1">Fill in the form. It takes a minute.</li>
+            <li data-i18n="train.s1">Pick a free slot from the schedule, or tell us when you are free.</li>
             <li data-i18n="train.s2">Your request goes straight to Horia’s phone.</li>
-            <li data-i18n="train.s3">We get back to you on WhatsApp or by phone to agree on the day, time and court.</li>
+            <li data-i18n="train.s3">You get a confirmation by email, and we message you on WhatsApp if anything needs sorting out.</li>
           </ol>
           <p class="train__where">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.1-7-11.5A7 7 0 0 1 19 9.5C19 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
@@ -861,6 +861,17 @@
         <div class="train__drawer" id="tform-wrap"><div class="train__drawer-in">
         <form class="tform" id="tform" method="post" novalidate data-reveal style="--i: 1">
           <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <!-- programul lui Horia (din /api/training); fără ore libere în program, formularul rămâne o simplă cerere -->
+          <div class="tmode" id="tmode" role="radiogroup" aria-label="How to book" data-i18n-label="tf.mode" hidden>
+            <label class="tmode__opt"><input type="radio" name="mode" value="slot" checked><span data-i18n="tf.mode.slot">Pick a slot</span></label>
+            <label class="tmode__opt"><input type="radio" name="mode" value="req"><span data-i18n="tf.mode.req">Suggest a time</span></label>
+          </div>
+          <fieldset class="slots" id="slots" data-field="slot" hidden>
+            <legend><span data-i18n="tf.slot">Day and time</span> <small data-i18n="tf.slot.tz">(Romania time)</small></legend>
+            <div class="slots__days" id="slot-days"></div>
+            <div class="slots__list" id="slot-list"></div>
+            <p class="slots__pick" id="slot-pick" aria-live="polite"></p>
+          </fieldset>
           <div class="tform__row">
             <label class="field" data-field="name"><span data-i18n="tf.name">Full name</span><input name="name" required maxlength="100" autocomplete="name"></label>
             <label class="field" data-field="phone"><span data-i18n="tf.phone">Phone (WhatsApp)</span><input name="phone" type="tel" required maxlength="22" autocomplete="tel" inputmode="tel" placeholder="+40 7xx xxx xxx"></label>
@@ -894,7 +905,7 @@
           </fieldset>
           <label class="field" data-field="message"><span><span data-i18n="tf.message">Anything else we should know</span> <small data-i18n="tf.opt">(optional)</small></span><textarea name="message" rows="3" maxlength="2000"></textarea></label>
           <label class="consent" data-field="consent"><input type="checkbox" name="consent"><span data-i18n="tf.consent">I agree to be contacted on WhatsApp, by phone or by email about this request.</span></label>
-          <button class="btn btn--court" type="submit" data-i18n="tf.send">Send request</button>
+          <button class="btn btn--court" type="submit"><span class="tf-req" data-i18n="tf.send">Send request</span><span class="tf-book" data-i18n="tf.book">Book my spot</span></button>
           <p class="tform__status" id="tform-status" role="status"></p>
           <p class="tform__privacy" data-i18n="tf.privacy">Only Horia’s team sees your details, and we use them only to contact you about training. Requests are deleted after 12 months at most, or whenever you ask.</p>
         </form>
@@ -944,7 +955,7 @@
           <details class="faq__item"><summary>Which FIP tournaments has Horia Nedelcu played in 2026?</summary><p>11 FIP events in 2026 (FIP Bronze, FIP Silver and FIP Gold), including FIP Bronze Cyprus IV, FIP Silver Damac Dubai II, FIP Bronze Tunisia II and FIP Silver Budapest Open II. His best result was the round of 16 at FIP Bronze Cyprus IV, FIP Silver Damac Dubai II, FIP Bronze Tunisia II and FIP Silver Timisoara.</p></details>
           <details class="faq__item"><summary>What is the Romania Padel Tour?</summary><p>The Romania Padel Tour is Romania’s national padel circuit, with tournaments throughout the year and separate rankings per division (for example Men’s 1, the top men’s division, or Mixed 1). Events come in several tiers: Open, Grand Open, Major and Master Finals. Rankings are published on padeltour.ro.</p></details>
           <details class="faq__item"><summary>Which racket does Horia Nedelcu play with?</summary><p>With the AR-X Apex PRO by H. Nedelcu, which AR-X developed together with him, starting from his style of play. It is a round racket with two carbon layers (18K outside, 3K inside), an inner fibreglass layer, a weight of about 360 g and a balance of 260–265 mm.</p></details>
-          <details class="faq__item"><summary>Where does Horia Nedelcu train and give padel lessons?</summary><p>At Magic Smash Club in Bucharest, where he trains and teaches padel as a Padel MBA certified coach. To book a lesson, fill in the “Train with Horia” form on this site: pick your level, format (one-to-one, two players or a group) and when you are free, and the team gets back to you on WhatsApp or by phone.</p></details>
+          <details class="faq__item"><summary>Where does Horia Nedelcu train and give padel lessons?</summary><p>At Magic Smash Club in Bucharest, where he trains and teaches padel as a Padel MBA certified coach. To book a lesson, use the “Train with Horia” form on this site: pick a free slot from his schedule, or tell us your level, the format (one-to-one, two players or a group) and when you are free, and the team gets back to you on WhatsApp or by phone.</p></details>
           <details class="faq__item"><summary>Who are Horia Nedelcu’s partners?</summary><p>Magic Smash Club (the club where he trains), MyPadel (his competition gear), AR-X (his Apex PRO by H. Nedelcu racket) and Afterglass (padel lifestyle clothing).</p></details>
           <details class="faq__item"><summary>Does Horia Nedelcu have discount codes?</summary><p>Yes. The code HORIA10 gets you a discount at AR-X (ar-x.ro) and MyPadel (mypadel.ro). The code HORIA20 gets you a discount at Afterglass (afterglasspadel.com).</p></details>
           <details class="faq__item"><summary>How can a company sponsor Horia Nedelcu?</summary><p>Through the contact form on this site, by email at contact@horianedelcu.com or on Instagram at @horia.padel. For the 2027 season he is looking for category partners in automotive, nutrition, health, tech and lifestyle.</p></details>

@@ -57,6 +57,49 @@
       <div class="list" id="list" aria-live="polite"></div>
     </section>
 
+    <!-- Program: orele care se pot rezerva de pe site -->
+    <section class="view" id="v-program" hidden>
+      <div class="bar">
+        <h1>Program</h1>
+        <button class="icon-btn" id="p-refresh" type="button" aria-label="Reîncarcă programul">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></svg>
+        </button>
+      </div>
+      <div class="row">
+        <button class="btn btn--primary" id="p-add-week" type="button">+ Oră săptămânală</button>
+        <button class="btn" id="p-add-once" type="button">+ O singură dată</button>
+      </div>
+      <div class="pdays" id="p-days" aria-live="polite"><p class="muted">Se încarcă…</p></div>
+      <div class="card">
+        <h2>Program săptămânal</h2>
+        <p class="muted small">Orele de aici se repetă în fiecare săptămână. Pe site, clienții văd următoarele 4 săptămâni și pot rezerva până cu o oră înainte.</p>
+        <div id="p-tpls"></div>
+      </div>
+      <div class="card" id="p-ical">
+        <h2>Din Calendarul iPhone („LectiiApp”)</h2>
+        <p class="ical-state" id="ical-state">…</p>
+        <form class="ical-form" id="ical-form" novalidate>
+          <label for="ical-url" class="small muted">Linkul public al calendarului</label>
+          <input id="ical-url" type="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="webcal://p…-caldav.icloud.com/published/2/…">
+          <div class="row">
+            <button class="btn btn--primary" type="submit">Salvează linkul</button>
+            <button class="btn" id="ical-sync" type="button" hidden>Sincronizează acum</button>
+            <button class="btn btn--ghost" id="ical-off" type="button" hidden>Deconectează</button>
+          </div>
+        </form>
+        <details class="howto">
+          <summary>Cum îl legi (o singură dată)</summary>
+          <ol class="steps">
+            <li>Pe iPhone, în <b>Calendar</b>: <b>Calendare</b> → <b>Adaugă calendar</b>, în contul iCloud, cu numele <b>LectiiApp</b>.</li>
+            <li>Apasă <b>ⓘ</b> lângă LectiiApp și pornește <b>Calendar public</b>. Apasă <b>Partajează linkul</b> → <b>Copiază</b>.</li>
+            <li>Lipește linkul aici și apasă <b>Salvează linkul</b>.</li>
+            <li>De acum, orice eveniment pus în LectiiApp apare pe site ca oră liberă, în câteva minute. Din titlu se înțelege tipul: <b>Clasă intermediari 4 pers</b>, <b>Individual orice nivel</b>, <b>În doi începători</b>. La „Locație” poți scrie o notă pentru clienți (ex. Terenul 3).</li>
+          </ol>
+          <p class="muted small">Linkul e public pentru oricine îl are, așa că în LectiiApp pune doar ore de lecție, fără nume de clienți. Rezervările le vezi aici, iar în Calendarul iPhone apar prin abonamentul din Setări.</p>
+        </details>
+      </div>
+    </section>
+
     <!-- Trafic -->
     <section class="view" id="v-stats" hidden>
       <div class="bar">
@@ -145,6 +188,10 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"/></svg>
       <span>Cereri</span><b class="count" id="new-count" hidden></b>
     </a>
+    <a href="#program" data-view="program">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+      <span>Program</span>
+    </a>
     <a href="#trafic" data-view="stats">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>
       <span>Trafic</span>
@@ -158,6 +205,64 @@
       <span>Setări</span>
     </a>
   </nav>
+
+  <!-- Ora din program: săptămânală sau o singură dată -->
+  <dialog class="sheet" id="d-slot" aria-labelledby="d-slot-title">
+    <form class="sheet__form" id="f-slot" novalidate>
+      <h2 id="d-slot-title">Oră săptămânală nouă</h2>
+      <div class="grid2 only-tpl">
+        <label>Ziua
+          <select name="wd"><option value="1">Luni</option><option value="2">Marți</option><option value="3">Miercuri</option><option value="4">Joi</option><option value="5">Vineri</option><option value="6">Sâmbătă</option><option value="7">Duminică</option></select>
+        </label>
+        <label>Ora<input name="time" type="time" step="300"></label>
+      </div>
+      <label class="only-once">Data și ora<input name="start" type="datetime-local" step="300"></label>
+      <div class="grid2">
+        <label>Format
+          <select name="format"><option value="solo">Individual</option><option value="duo">În doi</option><option value="group">Grup</option></select>
+        </label>
+        <label>Nivel
+          <select name="level"><option value="any">Orice nivel</option><option value="beg">Începători</option><option value="int">Intermediari</option><option value="adv">Avansați</option></select>
+        </label>
+      </div>
+      <div class="grid2">
+        <label>Durata
+          <select name="min"><option value="30">30 min</option><option value="45">45 min</option><option value="60">60 min</option><option value="75">75 min</option><option value="90">90 min</option><option value="120">120 min</option><option value="150">150 min</option><option value="180">180 min</option></select>
+        </label>
+        <label>Locuri<input name="cap" type="number" min="1" max="8" step="1" inputmode="numeric"></label>
+      </div>
+      <label><span>Titlu pe site <small class="muted">(opțional)</small></span><input name="title" maxlength="60" placeholder="ex. Clasă intermediari"></label>
+      <label><span>Notă pentru clienți <small class="muted">(opțional)</small></span><input name="note" maxlength="140" placeholder="ex. Terenul 3, adu-ți apă"></label>
+      <div class="grid2 only-tpl">
+        <label><span>Începând cu <small class="muted">(opțional)</small></span><input name="from" type="date"></label>
+        <label><span>Până la <small class="muted">(opțional)</small></span><input name="until" type="date"></label>
+      </div>
+      <p class="msg" id="d-slot-msg" role="alert"></p>
+      <div class="row">
+        <button class="btn btn--primary" type="submit">Salvează</button>
+        <button class="btn btn--ghost" type="button" data-close>Renunță</button>
+        <button class="btn btn--danger only-edit" type="button" id="d-slot-del">Șterge</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Horia trece în program pe cineva care l-a sunat -->
+  <dialog class="sheet" id="d-book" aria-labelledby="d-book-title">
+    <form class="sheet__form" id="f-book" novalidate>
+      <h2 id="d-book-title">Adaugă un client</h2>
+      <p class="muted small" id="d-book-slot"></p>
+      <label>Nume<input name="name" maxlength="100" autocomplete="off" required></label>
+      <label>Telefon<input name="phone" type="tel" inputmode="tel" maxlength="22" autocomplete="off" placeholder="07xx xxx xxx" required></label>
+      <label><span>Email <small class="muted">(opțional)</small></span><input name="email" type="email" maxlength="254" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+      <label class="check"><input type="checkbox" name="confirm" checked><span>Trimite-i confirmarea pe email (dacă are email)</span></label>
+      <label><span>Notă internă <small class="muted">(opțional)</small></span><textarea name="note" maxlength="2000" rows="2"></textarea></label>
+      <p class="msg" id="d-book-msg" role="alert"></p>
+      <div class="row">
+        <button class="btn btn--primary" type="submit">Adaugă în program</button>
+        <button class="btn btn--ghost" type="button" data-close>Renunță</button>
+      </div>
+    </form>
+  </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </body>
