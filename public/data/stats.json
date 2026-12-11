@@ -327,9 +327,16 @@
       "fipPoints": 60,
       "rptRank": 1,
       "rptPoints": 6800
+    },
+    {
+      "date": "2026-12-11",
+      "fipRank": 477,
+      "fipPoints": 60,
+      "rptRank": 1,
+      "rptPoints": 6800
     }
   ],
-  "updatedAt": "2026-12-10T20:40:51.026Z",
+  "updatedAt": "2026-12-11T21:46:05.540Z",
   "fip": {
     "url": "https://www.padelfip.com/player/horia-vladimir-nedelcu/",
     "rankDate": "2026-12-07",
@@ -917,7 +924,7 @@
         "rank": 3,
         "name": "Mihnea Zaharia",
         "country": "RO",
-        "club": "Magic Smash Club",
+        "club": "ONYX Padel Club",
         "tournaments": 9,
         "points": 4698,
         "isHoria": false
