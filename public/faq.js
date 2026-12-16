@@ -36,36 +36,26 @@
     const out = [];
     const add = (q, a) => out.push({ q, a });
 
-    // 1. Cine este
-    {
-      const bits = [];
-      if (rpt && rpt.rank) bits.push(en
-        ? `ranked No. ${rpt.rank} in the Romania Padel Tour ${dv(rpt.mainDivision, true)} ranking`
-        : `numărul ${rpt.rank} în clasamentul Romania Padel Tour la ${rpt.mainDivision}`);
-      if (fip && fip.rank) bits.push(en ? `${nth(fip.rank)} in the FIP world ranking` : `pe locul ${n(fip.rank)} în clasamentul mondial FIP`);
-      add(en ? 'Who is Horia Nedelcu?' : 'Cine este Horia Nedelcu?', en
-        ? `Horia Nedelcu (full name Horia Vladimir Nedelcu) is a professional padel player from Constanța, Romania, the 2026 national champion and a member of the Romanian national padel team.${bits.length ? ` He is ${list(bits)}.` : ''} He plays on the left side of the court, trains at Magic Smash Club in Bucharest and teaches there as a Padel MBA certified coach. On Instagram he is @${o.instagram || 'horia.padel'}.`
-        : `Horia Nedelcu (Horia Vladimir Nedelcu) este jucător profesionist de padel, din Constanța, campion național în 2026 și membru al Echipei Naționale de padel a României.${bits.length ? ` Este ${list(bits)}.` : ''} Joacă pe partea stângă a terenului, se antrenează la Magic Smash Club din București și ține lecții acolo, ca antrenor certificat Padel MBA. Pe Instagram îl găsești ca @${o.instagram || 'horia.padel'}.`);
-    }
+    // 1. Cine este (fără clasamente: locul din România și cel FIP au întrebările lor, imediat dedesubt,
+    // ca „locul 1” să apară o singură dată în FAQ, nu în fiecare răspuns)
+    add(en ? 'Who is Horia Nedelcu?' : 'Cine este Horia Nedelcu?', en
+      ? `Horia Nedelcu (full name Horia Vladimir Nedelcu) is a professional padel player from Constanța, Romania, the 2026 national champion and a member of the Romanian national padel team. He plays on the left side of the court, trains at Magic Smash Club in Bucharest and teaches there as a Padel MBA certified coach. On Instagram he is @${o.instagram || 'horia.padel'}.`
+      : `Horia Nedelcu (Horia Vladimir Nedelcu) este jucător profesionist de padel, din Constanța, campion național în 2026 și membru al Echipei Naționale de padel a României. Joacă pe partea stângă a terenului, se antrenează la Magic Smash Club din București și ține lecții acolo, ca antrenor certificat Padel MBA. Pe Instagram îl găsești ca @${o.instagram || 'horia.padel'}.`);
 
-    // 2. Clasamentul din România (+ „cel mai bun jucător”, doar cât timp e pe locul 1 în divizia de top)
+    // 2. Clasamentul din România: singurul răspuns din FAQ care spune locul
     if (rpt && rpt.rank) {
       const top = d.podium && d.podium.top;
       const lead = top && top[0] && top[0].isHoria && top[1] ? top[0].points - top[1].points : null;
-      if (rpt.rank === 1 && /^Masculin 1$/.test(rpt.mainDivision || '')) {
-        add(en ? 'Who is the best padel player in Romania?' : 'Cine este cel mai bun jucător de padel din România?', en
-          ? `By the official Romania Padel Tour ranking, Horia Nedelcu is No. 1 in ${dv(rpt.mainDivision, true)}, the top men’s division, with ${n(rpt.points)} points. He is the 2026 national champion and plays for Romania’s national padel team. Source: padeltour.ro, ${day(upd)}.`
-          : `După clasamentul oficial Romania Padel Tour, Horia Nedelcu este numărul 1 la ${rpt.mainDivision}, cea mai înaltă divizie masculină, cu ${n(rpt.points)} ${de(rpt.points)}puncte. Este campion național în 2026 și joacă pentru Echipa Națională de padel a României. Sursa: padeltour.ro, ${day(upd)}.`);
-      }
+      const topDiv = /^Masculin 1$/.test(rpt.mainDivision || '');
       add(en ? 'What is Horia Nedelcu’s ranking in Romania?' : 'Pe ce loc este Horia Nedelcu în clasamentul de padel din România?', en
-        ? `He is No. ${rpt.rank} in the ${dv(rpt.mainDivision, true)} division of the Romania Padel Tour, the national padel circuit, with ${n(rpt.points)} points${lead ? `, ${n(lead)} points ahead of second place` : ''}. On the national tour he has ${rpt.wins} wins and ${rpt.losses} losses (${rpt.winRate}% of matches won) and ${rpt.titles && rpt.titles.gold} titles. Source: padeltour.ro, ${day(upd)}.`
-        : `Pe locul ${rpt.rank} la ${rpt.mainDivision} în Romania Padel Tour, circuitul național de padel, cu ${n(rpt.points)} ${de(rpt.points)}puncte${lead ? `, la ${n(lead)} ${de(lead)}puncte distanță de locul 2` : ''}. Pe circuitul național are ${rpt.wins} ${de(rpt.wins)}victorii și ${rpt.losses} ${de(rpt.losses)}înfrângeri (${rpt.winRate}% meciuri câștigate) și ${rpt.titles && rpt.titles.gold} ${de(rpt.titles && rpt.titles.gold)}titluri. Sursa: padeltour.ro, ${day(upd)}.`);
+        ? `He is No. ${rpt.rank} in the ${dv(rpt.mainDivision, true)} division${topDiv ? ' (the top men’s division)' : ''} of the Romania Padel Tour, the national padel circuit, with ${n(rpt.points)} points${lead ? `, ${n(lead)} points ahead of second place` : ''}. On the national tour he has ${rpt.wins} wins and ${rpt.losses} losses (${rpt.winRate}% of matches won) and ${rpt.titles && rpt.titles.gold} titles. Source: padeltour.ro, ${day(upd)}.`
+        : `Pe locul ${rpt.rank} la ${rpt.mainDivision}${topDiv ? ' (cea mai înaltă divizie masculină)' : ''} în Romania Padel Tour, circuitul național de padel, cu ${n(rpt.points)} ${de(rpt.points)}puncte${lead ? `, la ${n(lead)} ${de(lead)}puncte distanță de locul 2` : ''}. Pe circuitul național are ${rpt.wins} ${de(rpt.wins)}victorii și ${rpt.losses} ${de(rpt.losses)}înfrângeri (${rpt.winRate}% meciuri câștigate) și ${rpt.titles && rpt.titles.gold} ${de(rpt.titles && rpt.titles.gold)}titluri. Sursa: padeltour.ro, ${day(upd)}.`);
     }
 
     // Echipa Națională
     add(en ? 'Does Horia Nedelcu play for Romania’s national padel team?' : 'Joacă Horia Nedelcu în Echipa Națională de padel a României?', en
-      ? `Yes. Horia Nedelcu is a member of Romania’s national padel team${rpt && rpt.rank ? ` and No. ${rpt.rank} on the national tour (Romania Padel Tour, ${dv(rpt.mainDivision, true)})` : ''}. He is also the 2026 national champion.`
-      : `Da. Horia Nedelcu face parte din Echipa Națională de padel a României${rpt && rpt.rank ? ` și este numărul ${rpt.rank} pe circuitul național (Romania Padel Tour, ${rpt.mainDivision})` : ''}. Este și campion național în 2026.`);
+      ? 'Yes. Horia Nedelcu is a member of Romania’s national padel team. He is also the 2026 national champion.'
+      : 'Da. Horia Nedelcu face parte din Echipa Națională de padel a României. Este și campion național în 2026.');
 
     // 3. Clasamentul mondial FIP
     if (fip && fip.rank) {

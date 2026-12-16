@@ -23,12 +23,12 @@ window.SITE_CONFIG = {
   // Coperta se descarcă singură la următoarea actualizare zilnică (public/img/reels/<id>.jpg).
   // Reel-ul oficial se încarcă de pe Instagram abia când vizitatorul apasă pe copertă.
   // Atenție: reel-urile cu muzică licențiată nu pot fi redate pe alte site-uri; Instagram arată
-  // doar „Watch on Instagram”. Alege reel-uri cu sunet original.
+  // doar „Watch on Instagram”. Pentru ele pune `ig: true`: coperta deschide reel-ul direct pe Instagram.
   reels: [
-    { id: 'DgraPBYOkGg', by: 'romaniapadeltour', ro: 'Campion la Master Finals', en: 'Master Finals champion' },
-    { id: 'DgnSnzNMbNi', by: 'lepassibiumaterom', ro: 'Cupa României · Sibiu', en: 'Romanian Padel Cup · Sibiu' },
-    { id: 'DgCo5uHRbWe', by: 'padelpalaceromania', ro: 'Brașov Major · finala câștigată', en: 'Brașov Major · winning the final' },
-    { id: 'DgiJds0tE8e', by: 'horia.padel', ro: 'Sfatul săptămânii · cu Afterglass', en: 'Tip of the week · with Afterglass' },
+    { id: 'DdJrUgoo9J4', by: 'horia.padel', ro: 'FIP Gold București · tabloul principal', en: 'FIP Gold Bucharest · main draw' },
+    { id: 'DXzZoP_oI2g', by: 'horia.padel', ig: true, ro: 'Alături de Benjamin Dufour', en: 'With Benjamin Dufour' },
+    { id: 'Ddn7EgEoLxc', by: 'horia.padel', ro: 'Victorie pentru România', en: 'Winning for Romania' },
+    { id: 'DbyLgOpMHu0', by: 'sense4fitsummit', ro: 'Meci demonstrativ · Sense4FIT Summit', en: 'Exhibition match · Sense4FIT Summit' },
   ],
 
   // Cifre Instagram (nu se actualizează automat; le schimbi aici când ai date noi)

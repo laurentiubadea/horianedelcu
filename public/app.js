@@ -104,7 +104,6 @@
       el.dataset.value = v;
       if (counted.has(el) || REDUCE) countTo(el, v);
     });
-    if (rpt) $('#badge-rank').textContent = `#${rpt.rank}`;
     $('#updated').textContent = `${t('updated')} ${date(DATA.updatedAt.slice(0, 10), { day: 'numeric', month: 'long', year: 'numeric' })}`;
 
     if (rpt) {
@@ -205,8 +204,8 @@
 
   function renderTicker() {
     const r = DATA?.rpt, f = DATA?.fip;
+    // fără „#1 în România”: locul apare deja pe insigna din hero și în statistici, iar banda îl repeta la nesfârșit
     const items = [
-      t('tick.rank'),
       r && t('tick.win', r.winRate),
       t('tick.team'),
       r?.titles && t('tick.titles', r.titles.gold),
@@ -407,17 +406,21 @@
     if (!reels.length) return;
     $('#reels').innerHTML = reels.map((r, i) => {
       const label = r[lang] || r.ro || '';
-      return `<li style="--i:${i}"><button class="reel" type="button" data-id="${r.id}" aria-label="${esc(t('reels.play', label))}${r.by ? ` (@${esc(r.by)})` : ''}">
-        <img src="/img/reels/${r.id}.jpg" alt="" loading="lazy" width="540" height="960">
+      const aria = `${esc(t(r.ig ? 'reels.ig' : 'reels.play', label))}${r.by ? ` (@${esc(r.by)})` : ''}`;
+      const inner = `<img src="/img/reels/${r.id}.jpg" alt="" loading="lazy" width="540" height="960">
         <span class="reel__play">${PLAY}</span>
-        <span class="reel__cap"><b>${esc(label)}</b>${r.by ? `<small>@${esc(r.by)}</small>` : ''}</span></button></li>`;
+        <span class="reel__cap"><b>${esc(label)}</b>${r.by ? `<small>@${esc(r.by)}</small>` : ''}</span>`;
+      // muzică licențiată: Instagram nu-l redă pe alte site-uri, așa că îl deschidem direct acolo
+      return r.ig
+        ? `<li style="--i:${i}"><a class="reel" href="https://www.instagram.com/reel/${r.id}/" target="_blank" rel="noopener" aria-label="${aria}">${inner}</a></li>`
+        : `<li style="--i:${i}"><button class="reel" type="button" data-id="${r.id}" aria-label="${aria}">${inner}</button></li>`;
     }).join('');
     // fără copertă (încă nedescărcată): rămâne fundalul albastru al cardului
     $('#reels').querySelectorAll('img').forEach((img) => img.addEventListener('error', () => img.remove(), { once: true }));
   }
   const modal = $('#reel-modal'), frame = $('#reel-frame');
   $('#reels').addEventListener('click', (e) => {
-    const b = e.target.closest('.reel');
+    const b = e.target.closest('button.reel');
     if (!b || !modal.showModal) return;
     frame.innerHTML = `<iframe src="https://www.instagram.com/reel/${b.dataset.id}/embed/" title="Instagram Reel" allow="autoplay; encrypted-media; picture-in-picture; clipboard-write; fullscreen"></iframe>`;
     modal.showModal();

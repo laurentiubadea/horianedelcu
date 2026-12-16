@@ -95,9 +95,8 @@ export async function buildSeo() {
     const lpDescription = en
       ? `Padel lessons at Magic Smash Club in Bucharest with Horia Nedelcu, ${first ? 'Romania’s No. 1 padel player' : `No. ${rpt?.rank} in Romania`}, ${champ} and a Padel MBA certified coach. One-to-one, two players or a group of 3–4, for every level.`
       : `Lecții de padel la Magic Smash Club din București cu Horia Nedelcu, ${first ? 'numărul 1 la padel în România' : `locul ${rpt?.rank} în România`}, ${champ} și antrenor certificat Padel MBA. Individual, în doi sau în grup de 3–4, pentru orice nivel.`;
-    const lpLede = first ? T[lang]['lp.lede'] : (en
-      ? `Horia is the 2026 national padel champion, No. ${rpt?.rank} in Romania and a Padel MBA certified coach. He coaches at Magic Smash Club in Bucharest, for every level: from your first rallies to tournament preparation.`
-      : `Horia este campion național de padel în 2026, locul ${rpt?.rank} în România și antrenor certificat Padel MBA. Ține lecții la Magic Smash Club din București, pentru orice nivel: de la primele mingi până la pregătirea de turneu.`);
+    // fără loc în clasament: locul e deja pe insignă și în rândul de cifre de sub hero
+    const lpLede = T[lang]['lp.lede'];
     const lpFaq = HN_LESSONS_FAQ(lang, d);
     return { en, nf, nth, dayLong, title, description, faq, div, lpTitle, lpDescription, lpLede, lpFaq };
   };
@@ -113,7 +112,7 @@ export async function buildSeo() {
       givenName: 'Horia',
       familyName: 'Nedelcu',
       url: URLS.ro,
-      image: [`${SITE}/img/horia-nedelcu-portret.webp`, `${SITE}/img/hero.webp`],
+      image: [`${SITE}/img/horia-nedelcu-despre.webp`, `${SITE}/img/hero.webp`],
       description: l.faq[0]?.a,
       jobTitle: l.en ? ['Professional padel player', 'Padel coach'] : ['Jucător profesionist de padel', 'Antrenor de padel'],
       hasCredential: COACH(l.en),
@@ -308,7 +307,6 @@ export async function buildSeo() {
       html = setText(html, 'data-k="rptRank"', `#${rpt.rank}`);
       html = setText(html, 'data-k="winRate"', `${rpt.winRate}%`);
       html = setText(html, 'data-k="titles"', l.nf(rpt.titles?.gold));
-      html = setText(html, 'id="badge-rank"', `#${rpt.rank}`);
       html = setText(html, 'id="rpt-rank"', `#${rpt.rank}`);
       html = setText(html, 'id="rpt-division"', l.div);
     }
@@ -329,8 +327,8 @@ export async function buildSeo() {
     html = replaceBlock(html, 'seo:head', lpHead(lang, l));
     html = replaceBlock(html, 'seo:faq', faqHtml(l.lpFaq));
     html = setText(html, 'data-i18n="lp.lede"', l.lpLede);
+    // pe pagina de lecții locul apare doar în rândul de cifre (fără insigna #1 pe poză, ca să nu se repete)
     if (rpt) {
-      html = setText(html, 'id="badge-rank"', `#${rpt.rank}`);
       html = setText(html, 'id="lp-rpt"', `#${rpt.rank}`);
       html = setText(html, 'data-i18n="lp.f.rpt"', l.en ? `in Romania, ${l.div}` : `în România, la ${l.div}`);
     }

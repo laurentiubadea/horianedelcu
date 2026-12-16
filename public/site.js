@@ -40,16 +40,22 @@
     if (a.getAttribute('href') === `#${current}`) a.setAttribute('aria-current', 'location');
     else if (a.getAttribute('aria-current') === 'location') a.removeAttribute('aria-current');
   });
-  const sections = [...new Set(sameLinks().map((a) => document.getElementById(a.getAttribute('href').slice(1))).filter(Boolean))];
-  if (sections.length && 'IntersectionObserver' in window) {
-    const visible = new Map();
-    const spy = new IntersectionObserver((entries) => {
-      entries.forEach((e) => visible.set(e.target.id, e.isIntersecting));
-      // prima secțiune (în ordinea paginii) care trece prin banda din mijlocul ecranului
-      current = sections.find((s) => visible.get(s.id))?.id || '';
-      mark();
-    }, { rootMargin: '-45% 0px -50% 0px' });
-    sections.forEach((s) => spy.observe(s));
+  const sections = [...new Set(sameLinks().map((a) => document.getElementById(a.getAttribute('href').slice(1))).filter(Boolean))]
+    .sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+  if (sections.length) {
+    // ultima secțiune din meniu al cărei început a trecut de mijlocul ecranului. Secțiunile fără link
+    // (Podium, Povestea, Contact…) păstrează astfel marcat linkul de dinaintea lor, deci meniul nu rămâne gol
+    let raf = 0;
+    const spy = () => {
+      raf = 0;
+      const mid = innerHeight * 0.45;
+      let id = '';
+      for (const s of sections) { if (s.getBoundingClientRect().top <= mid) id = s.id; else break; }
+      if (id !== current) { current = id; mark(); }
+    };
+    addEventListener('scroll', () => { raf ||= requestAnimationFrame(spy); }, { passive: true });
+    addEventListener('resize', spy, { passive: true });
+    spy();
   }
 
   // ---------- meniul de pe telefon (☰): ecran întreg, construit din linkurile antetului ----------

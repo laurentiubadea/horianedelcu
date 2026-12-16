@@ -201,13 +201,6 @@ html.menu-open { overflow: hidden; }
   box-shadow: 0 40px 80px -30px #000a, 0 0 0 1px #ffffff1f;
 }
 .hero__frame img { width: 100%; height: 100%; object-fit: cover; object-position: 60% 72%; }
-.hero__badge {
-  position: absolute; left: -28px; bottom: 36px; background: var(--neon); color: var(--ink);
-  border-radius: 20px; padding: 14px 20px 12px; display: grid; line-height: 1; box-shadow: 0 18px 40px -12px #000c;
-  transform: rotate(-4deg);
-}
-.hero__badge b { font: 400 46px/1 var(--display); }
-.hero__badge span { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; margin-top: 4px; }
 .ball {
   position: absolute; top: -22px; right: 18%; width: 46px; height: 46px; border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, #f2ffb0 0 18%, var(--neon) 45%, #9fcf00 100%);
@@ -220,7 +213,6 @@ html.menu-open { overflow: hidden; }
 @media (max-width: 880px) {
   .hero__grid { grid-template-columns: 1fr; }
   .hero__media { max-width: 440px; }
-  .hero__badge { left: 16px; bottom: 16px; }
   .ball { top: 16px; right: 16px; width: 38px; height: 38px; }
 }
 
@@ -230,14 +222,12 @@ html.menu-open { overflow: hidden; }
   .hero__in { opacity: 0; transform: translateY(16px); animation: fade-up 800ms var(--ease-out) forwards; animation-delay: var(--d, 0ms); }
   .hero__frame { clip-path: inset(100% 0 0 0 round 26px); animation: unclip 1100ms var(--ease-in-out) 150ms forwards; }
   .hero__frame img { transform: scale(1.14); animation: settle 1600ms var(--ease-out) 150ms forwards; }
-  .hero__badge { opacity: 0; transform: rotate(-4deg) translateY(16px) scale(.94); animation: badge-in 700ms var(--ease-out) 900ms forwards; }
   .ball { opacity: 0; animation: ball-in 700ms var(--ease-out) 1100ms forwards, bob 3.2s ease-in-out 1800ms infinite; }
 }
 @keyframes rise { to { transform: translateY(0); } }
 @keyframes fade-up { to { opacity: 1; transform: translateY(0); } }
 @keyframes unclip { to { clip-path: inset(0 0 0 0 round 26px); } }
 @keyframes settle { to { transform: scale(1); } }
-@keyframes badge-in { to { opacity: 1; transform: rotate(-4deg) translateY(0) scale(1); } }
 @keyframes ball-in { from { opacity: 0; transform: translateY(-30px) scale(.9); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
 
@@ -544,6 +534,8 @@ html.menu-open { overflow: hidden; }
 .about__text h2 { margin: 14px 0 28px; }
 .about__lead { font-size: clamp(19px, 2vw, 23px); line-height: 1.45; letter-spacing: -0.01em; margin-bottom: 18px; font-weight: 500; }
 .about__text p:not(.about__lead):not(.kicker) { color: var(--ink-2); max-width: 58ch; }
+.about__quote { margin: 0; padding-left: 18px; border-left: 3px solid var(--court); }
+.about__quote p + p { margin-top: 12px; }
 .facts { display: grid; grid-template-columns: repeat(3, 1fr); margin: 40px 0 0; border-top: 1px solid var(--line); }
 .facts > div { padding: 16px 12px 16px 0; border-bottom: 1px solid var(--line); }
 .facts dt { font-size: 13px; color: var(--muted); }
@@ -663,7 +655,7 @@ html.menu-open { overflow: hidden; }
 .reels { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .reel {
   position: relative; display: block; width: 100%; aspect-ratio: 9 / 16; padding: 0; border: 0; border-radius: 16px; overflow: hidden;
-  cursor: pointer; color: #fff; text-align: left; font: inherit;
+  cursor: pointer; color: #fff; text-align: left; font: inherit; text-decoration: none;
   background: linear-gradient(160deg, var(--court) 0%, var(--navy-2) 100%);
   transition: transform 160ms var(--ease-out);
 }
@@ -788,6 +780,7 @@ html.menu-open { overflow: hidden; }
 .pitch__text, .pitch__nums { position: relative; }
 .pitch h3 { font: 400 clamp(40px, 5vw, 64px)/.95 var(--display); text-transform: uppercase; margin-bottom: 20px; }
 .pitch p { color: #ffffffd9; max-width: 50ch; margin-bottom: 30px; }
+.pitch__text > p:has(+ p) { margin-bottom: 12px; } /* cele două paragrafe ale textului merg împreună */
 .pitch__quote { margin: -8px 0 32px; padding-left: 16px; border-left: 3px solid var(--neon); }
 .pitch .pitch__quote p { font-size: 15px; font-style: italic; line-height: 1.55; margin-bottom: 8px; max-width: 54ch; }
 .pitch__quote footer { font-size: 13px; color: #ffffffa6; }
@@ -802,10 +795,13 @@ html.menu-open { overflow: hidden; }
 /* ---------- antrenamente ---------- */
 .train { display: grid; grid-template-columns: 5fr 7fr; gap: clamp(36px, 6vw, 88px); align-items: start; }
 .train__text { position: sticky; top: 110px; }
+.train__text h2 { margin-top: 22px; font-size: clamp(44px, 5.1vw, 72px); } /* „Antrenează-te” pe un singur rând, cu loc pentru Ă */
 .train__lede { color: var(--ink-2); font-size: 18px; max-width: 46ch; margin: 18px 0 32px; }
 .train__how { font-size: 13px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 0 0 14px; }
 .train__steps { list-style: none; counter-reset: step; padding: 0; margin: 0 0 28px; display: grid; gap: 14px; }
-.train__steps li { counter-increment: step; display: grid; grid-template-columns: 34px 1fr; gap: 14px; align-items: center; font-size: 16px; color: var(--ink-2); }
+.train__steps li { counter-increment: step; display: grid; grid-template-columns: 34px 1fr; gap: 14px; align-items: start; font-size: 15px; line-height: 1.45; color: var(--ink-2); }
+.train__steps li > span { display: grid; gap: 2px; padding-top: 1px; }
+.train__steps b { font-size: 16px; font-weight: 600; color: var(--ink); }
 .train__steps li::before {
   content: counter(step); display: grid; place-items: center; width: 34px; height: 34px; border-radius: 999px;
   background: var(--navy); color: var(--neon); font: 400 17px/1 var(--display);
@@ -1025,6 +1021,6 @@ html.menu-open { overflow: hidden; }
    :where() nu adaugă specificitate, deci regulile proprii (ex. lupa de pe galerie) rămân câștigătoare. */
 :where(a[href], button:not(:disabled), [role="button"], summary, select, input[type="checkbox"]) { cursor: pointer; }
 :where(button:disabled) { cursor: not-allowed; }
-:where(.hero__badge, .pill, .kicker, .live, .move, .big__num, .big__label, .tile dt, .tile dd, .stats dt, .stats dd,
+:where(.pill, .kicker, .live, .move, .big__num, .big__label, .tile dt, .tile dd, .stats dt, .stats dd,
   .grid-stats dt, .grid-stats dd, .pitch__nums, .form__label, .form__dots, .podium__lead, .pod, .badge, .r-date, .r-pts,
   .ticker, .quote-hero__mark, .lb__n, .chart, .card__head, .tools__count, .list-title, .faq__head .kicker) { cursor: default; }
