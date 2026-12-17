@@ -371,7 +371,7 @@
       "rptPoints": 6800
     }
   ],
-  "updatedAt": "2026-12-17T10:07:25.978Z",
+  "updatedAt": "2026-12-17T11:30:40.092Z",
   "fip": {
     "url": "https://www.padelfip.com/player/horia-vladimir-nedelcu/",
     "rankDate": "2026-12-14",
@@ -970,5 +970,8 @@
         "isHoria": false
       }
     ]
-  }
+  },
+  "lastErrors": [
+    "page.waitForFunction: Timeout 30000ms exceeded."
+  ]
 }
