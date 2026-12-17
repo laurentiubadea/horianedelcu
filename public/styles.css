@@ -403,6 +403,71 @@ html.menu-open { overflow: hidden; }
 .tip.on { opacity: 1; }
 .tip span { color: #ffffffaa; }
 
+/* ---------- următorul turneu (în cardurile de statistici) ---------- */
+.next { margin-top: 28px; padding: 20px 20px 18px; border-radius: 16px; background: var(--bg-alt); }
+.next.is-live { background: #fff; box-shadow: inset 0 0 0 1.5px #e11d4833, 0 18px 40px -30px #e11d4866; }
+.next__head { display: flex; justify-content: space-between; align-items: center; gap: 6px 14px; flex-wrap: wrap; }
+.next__kicker { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--court); }
+.next__when { font-size: 13px; color: var(--muted); }
+.next__pill {
+  display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px 4px 9px; border-radius: 999px;
+  background: #e11d48; color: #fff; font-size: 11.5px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase;
+}
+.next__pill i { width: 7px; height: 7px; border-radius: 50%; background: #fff; }
+@media (prefers-reduced-motion: no-preference) { .next__pill i { animation: blink 1.4s ease-in-out infinite; } }
+@keyframes blink { 50% { opacity: .25; } }
+.next__name { margin: 10px 0 0; font-size: 20px; font-weight: 700; letter-spacing: -0.015em; line-height: 1.2; }
+.next__meta { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+.next__div { margin-top: 16px; }
+.next__div + .next__div { padding-top: 16px; border-top: 1px solid var(--line); }
+.next__line { margin: 0; font-size: 14px; color: var(--ink-2); }
+.next__line b { color: var(--ink); }
+.next__out {
+  display: inline-flex; align-items: center; gap: 6px; margin: 10px 0 0; padding: 4px 11px; border-radius: 999px;
+  font-size: 12.5px; font-weight: 700; background: #dfe7ff; color: var(--court-2);
+}
+.next__out svg { width: 13px; height: 13px; }
+.next__out--win { background: var(--neon); color: var(--ink); }
+.next__out--podium { background: #fde7d3; color: #7a3d10; }
+.next__out--out { background: #fff; color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--line); }
+.next__matches { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 6px; }
+.nm {
+  display: grid; grid-template-columns: minmax(84px, auto) minmax(0, 1fr) auto auto; align-items: center; gap: 4px 12px;
+  padding: 10px 12px; border-radius: 12px; background: #fff; font-size: 14px;
+}
+.next.is-live .nm { background: var(--bg); }
+.nm__round { font-size: 12px; font-weight: 600; color: var(--muted); }
+.nm__vs { min-width: 0; }
+.nm__opp { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.nm__when { display: block; font-size: 12.5px; color: var(--muted); margin-top: 1px; }
+.nm__score { display: flex; gap: 10px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.nm__res {
+  display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+  font-size: 11px; font-weight: 800; background: var(--bg-alt); color: var(--muted);
+}
+.nm--w .nm__res { background: var(--neon); color: var(--ink); }
+.nm--l .nm__opp, .nm--l .nm__score { color: var(--ink-2); }
+.nm--live { box-shadow: inset 3px 0 0 #e11d48; }
+.nm--live .nm__when { color: #be123c; font-weight: 600; }
+.next__empty { margin: 12px 0 0; font-size: 13px; color: var(--muted); }
+.next__links { display: flex; align-items: center; gap: 10px 18px; flex-wrap: wrap; margin: 16px 0 0; }
+.btn--live { background: #e11d48; color: #fff; }
+.btn--live svg { width: 14px; height: 14px; fill: currentColor; }
+@media (hover: hover) and (pointer: fine) { .btn--live:hover { background: #be123c; } }
+.next__later { margin: 14px 0 0; font-size: 13px; color: var(--muted); }
+.next__later a { color: var(--ink-2); font-weight: 600; border-bottom: 1px solid var(--line); }
+.next__later span { white-space: nowrap; }
+.next__auto { margin: 12px 0 0; font-size: 12px; color: var(--muted); }
+@media (max-width: 480px) {
+  .next { padding: 16px 14px 14px; }
+  /* pe telefon: runda, scorul și V/Î sus; adversarii pe tot rândul de dedesubt */
+  .nm { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "round score res" "vs vs vs"; padding: 10px 12px; }
+  .nm__round { grid-area: round; }
+  .nm__score { grid-area: score; }
+  .nm__res { grid-area: res; width: 22px; height: 22px; font-size: 10px; }
+  .nm__vs { grid-area: vs; }
+}
+
 /* ---------- podium Masculin 1 ---------- */
 .section--court {
   position: relative; overflow: hidden; color: #fff;

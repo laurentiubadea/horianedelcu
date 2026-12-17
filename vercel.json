@@ -10,7 +10,8 @@
   ],
   "functions": {
     "api/*.js": {
-      "maxDuration": 20
+      "maxDuration": 20,
+      "includeFiles": "public/data/fip-next.json"
     }
   },
   "redirects": [

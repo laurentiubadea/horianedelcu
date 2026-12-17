@@ -137,6 +137,31 @@
       <p class="muted small">Din Google Search Console: de câte ori a apărut site-ul în rezultatele Google (afișări), câți au dat click și pe ce poziție a apărut, în medie. Google publică datele cu 2–3 zile întârziere, deci ultimele zile pot fi incomplete.</p>
     </section>
 
+    <!-- Turnee: blocul „Următorul turneu” de pe site -->
+    <section class="view" id="v-tour" hidden>
+      <div class="bar"><h1>Turnee</h1></div>
+      <p class="muted small">Pe site, sub fiecare clasament, apare următorul turneu al lui Horia. Cât se joacă, apar meciurile unul câte unul, cu scorul, și dacă s-a calificat mai departe. Totul se actualizează singur.</p>
+      <div class="tour-now" id="tour-now"><p class="muted">Se încarcă…</p></div>
+
+      <form class="card tour-form" id="tour-form" novalidate>
+        <h2>Transmisiune live</h2>
+        <p class="muted small">Linkul apare pe site ca buton roșu <b>Urmărește live</b> lângă turneu (YouTube, Facebook, Instagram, TikTok sau Twitch). Șterge-l după turneu.</p>
+        <label class="fld" for="tour-rptVideo">Romania Padel Tour</label>
+        <input id="tour-rptVideo" name="rptVideo" type="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://www.youtube.com/live/…">
+        <label class="fld" for="tour-fipVideo">FIP</label>
+        <input id="tour-fipVideo" name="fipVideo" type="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://www.youtube.com/live/…">
+
+        <h2 class="tour-form__h">Turneul FIP, dacă site-ul nu l-a găsit</h2>
+        <p class="muted small">Site-ul caută singur numele lui Horia pe listele de înscriși FIP, de 3 ori pe zi. Dacă turneul tot nu apare, lipește aici linkul paginii lui de pe padelfip.com. Șterge-l după turneu.</p>
+        <label class="fld" for="tour-fipUrl">Pagina turneului pe padelfip.com</label>
+        <input id="tour-fipUrl" name="fipUrl" type="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://www.padelfip.com/events/…/">
+        <label class="fld" for="tour-fipPartner">Partener (dacă nu apare singur)</label>
+        <input id="tour-fipPartner" name="fipPartner" maxlength="60" autocomplete="off" placeholder="Prenume Nume">
+        <div class="row"><button class="btn btn--primary" type="submit">Salvează</button></div>
+        <p class="muted small" id="tour-saved"></p>
+      </form>
+    </section>
+
     <!-- Setări -->
     <section class="view" id="v-settings" hidden>
       <div class="bar"><h1>Setări</h1></div>
@@ -199,6 +224,10 @@
     <a href="#google" data-view="google">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
       <span>Google</span>
+    </a>
+    <a href="#turnee" data-view="tour">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0V4ZM8 6H5v1a3 3 0 0 0 3 3M16 6h3v1a3 3 0 0 1-3 3M12 13v4M8.5 20h7M10 17h4"/></svg>
+      <span>Turnee</span>
     </a>
     <a href="#setari" data-view="settings">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>

@@ -8,10 +8,11 @@ import { SLOT_ID, cleanOnce, cleanTpl, findSlot, freeSeat, getSlots, readConfig,
 import { toHttps } from './_lib/ics.js';
 import { randomBytes } from 'node:crypto';
 import { gscReport, hasGsc } from './_lib/gsc.js';
+import { readCfg, saveCfg, tourData } from './_lib/tour.js';
 
 const STATUS = ['new', 'contacted', 'scheduled', 'closed'];
 const POST_OPS = new Set(['login', 'logout', 'update', 'delete', 'subscribe', 'unsubscribe', 'test',
-  'tpl-save', 'tpl-del', 'once-save', 'once-del', 'slot-off', 'unbook', 'book-admin', 'ical-set']);
+  'tpl-save', 'tpl-del', 'once-save', 'once-del', 'slot-off', 'unbook', 'book-admin', 'ical-set', 'tour-save']);
 const DAY = 86400000;
 const KEEP = 365 * 86400;
 
@@ -75,6 +76,15 @@ export default async function handler(req, res) {
         return await icalSet(req, res);
       case 'seo':
         return await seo(req, res);
+      case 'tour': {
+        // ce e setat + ce vede acum vizitatorul (fără cache, ca Horia să vadă imediat efectul)
+        const [cfg, data] = await Promise.all([readCfg(), tourData()]);
+        return send(res, 200, { cfg, data });
+      }
+      case 'tour-save': {
+        const r = await saveCfg(body(req), user);
+        return send(res, r.error ? 400 : 200, r);
+      }
       case 'subscribe':
         return await subscribe(req, res, user);
       case 'unsubscribe': {

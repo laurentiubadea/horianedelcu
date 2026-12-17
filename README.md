@@ -125,6 +125,7 @@ Variabilele din Vercel (Settings → Environment Variables):
 | `SMTP_USER`, `SMTP_PASS` (opțional `SMTP_HOST`, `SMTP_PORT`, `NOTIFY_EMAIL`) | trimiterea emailurilor din contact@ (parolă de aplicație din Zoho) |
 | `CALLMEBOT_PHONE`, `CALLMEBOT_APIKEY` | WhatsApp; pentru mai mulți destinatari, valori separate prin virgulă, în aceeași ordine |
 | `GSC_CREDENTIALS` (opțional `GSC_SITE`, implicit `sc-domain:horianedelcu.com`) | cheia JSON a contului de serviciu Google care citește Search Console (ca text sau base64) |
+| `PADELTOUR_KEY` | cheia publică („publishable”) a bazei de date padeltour.ro, pentru blocul „Următorul turneu” (vezi mai jos) |
 
 Activarea CallMeBot se face o singură dată, de pe telefonul care primește mesajele: adaugi numărul CallMeBot în agendă și îi trimiți pe WhatsApp mesajul de activare din instrucțiunile de pe callmebot.com. Răspunsul conține cheia (apikey).
 
@@ -142,6 +143,17 @@ Dacă tab-ul arată o eroare, mesajul spune care pas lipsește (acces, cheie sau
 **Cum e conectat acum (8 decembrie 2026):** contul de serviciu `horianedelcu-gsc@scanverto.iam.gserviceaccount.com`, din proiectul Google Cloud scanverto. Nu are niciun rol în Google Cloud. Pasul 3 nu a mers, din cauza unui bug Google: conturile de serviciu noi primesc „e-mailul nu a fost găsit”. De aceea contul s-a verificat singur ca **proprietar** al domeniului, prin Site Verification API, cu metoda DNS_TXT, apoi a adăugat proprietatea `sc-domain:horianedelcu.com`.
 
 În DNS stau acum două înregistrări TXT `google-site-verification=…`: una pentru contul lui Laurențiu, una pentru contul de serviciu. **Nu le șterge:** Google reverifică periodic, iar fără ele se pierde accesul. Contul de serviciu se poate scoate oricând din Search Console → Setări → Utilizatori și permisiuni.
+
+## Următorul turneu (sub clasamente)
+
+Sub fiecare clasament din #statistici apare următorul turneu al lui Horia. Cât se joacă, blocul devine **LIVE** și arată meciurile lui unul câte unul (adversari, scor, V/Î, ora și terenul meciurilor care urmează) și unde a ajuns: „Calificat în semifinale”, „Eliminat în grupă”, „A câștigat turneul”. După final, rezultatul mai rămâne 2 zile. Pagina se reîncarcă singură la un minut cât e un turneu live.
+
+- **Romania Padel Tour** ([api/_lib/rpt.js](api/_lib/rpt.js)): datele vin din baza de date publică a padeltour.ro (Supabase), aceeași pe care o citește site-ul lor în browser, cu cheia lor „publishable”, ținută în `PADELTOUR_KEY`. Dacă o schimbă, noua cheie e în codul paginilor padeltour.ro (`sb_publishable_…`). Fără cheie, blocul nu apare.
+- **FIP**: turneul îl găsește robotul [scripts/fip-next.mjs](scripts/fip-next.mjs), rulat de 3 ori pe zi de [.github/workflows/fip-next.yml](.github/workflows/fip-next.yml). Ia turneele CUPRA FIP Tour din următoarele 60 de zile și caută numele lui Horia în lista de înscriși (aproape de turneu și în tablouri). Rezultatul ajunge în `public/data/fip-next.json`. Tot de pe pagina turneului ia codul widgetului oficial de scor (matchscorerlive.com), din care [api/_lib/fiplive.js](api/_lib/fiplive.js) citește meciurile live. FIP publică listele de înscriși cu aproximativ două săptămâni înainte, iar tablourile cu câteva zile înainte.
+- [api/turnee.js](api/turnee.js) adună totul. Răspunsul stă în CDN-ul Vercel un minut cât e un turneu live și 10 minute în rest, deci sursele primesc cel mult o cerere pe minut, oricâți vizitatori ar fi.
+- **Din admin** (tabul **Turnee**): linkul transmisiunii live (YouTube, Facebook etc.), care apare ca buton „Urmărește live”, și, dacă robotul nu găsește turneul FIP, linkul paginii lui de pe padelfip.com (plus partenerul). Se salvează în Redis (`tour:cfg`).
+
+Test local: `node scripts/fip-next.mjs` (cu `FIP_URL=<link turneu>`, `TODAY=AAAA-LL-ZZ` și `FIP_OUT=<fișier>` pentru simulări).
 
 ## Publicare și domeniu
 

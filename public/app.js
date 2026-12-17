@@ -26,8 +26,11 @@
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const $ = (s) => document.querySelector(s);
   // "FIP SILVER DAMAC DUBAI II" -> "FIP Silver Damac Dubai II" (siglele scurte și cifrele romane rămân mari)
-  const titleCase = (s) => String(s || '').split(/(\s+|-)/).map((w) =>
-    /^(?:[A-Z]{1,3}|[IVX]+)$/.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join('');
+  // particulele din nume de locuri rămân mici: „Punta del Este”, „São João da Madeira”
+  const PARTICLES = /^(?:DE|DEL|DA|DAS|DO|DOS|DI|DU|LA|LE|LES|DES|EL|Y)$/;
+  const titleCase = (s) => String(s || '').split(/(\s+|-)/).map((w, i) =>
+    i > 0 && PARTICLES.test(w) ? w.toLowerCase()
+      : /^(?:[A-Z]{1,3}|[IVX]+)$/.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join('');
   const TROPHY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 3h10v2h3v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 14.9V18h3v3H8v-3h3v-3.1A5 5 0 0 1 8.3 12H8a4 4 0 0 1-4-4V5h3V3Zm0 4H6v1a2 2 0 0 0 1 1.7V7Zm10 0v2.7A2 2 0 0 0 18 8V7h-1Z"/></svg>';
 
   let DATA = null;
@@ -92,6 +95,7 @@
     renderReels();
     renderPodium();
     renderFaq();
+    renderNext();
     // titlul din tab: HTML-ul static îl are deja corect; îl schimbăm doar când pagina e în altă limbă
     if (DATA || lang !== STATIC_LANG) document.title = t(!DATA || DATA.rpt?.rank === 1 ? 'meta.title' : 'meta.titleAlt');
     if (!DATA) return;
@@ -397,6 +401,158 @@
   function renderResults() {
     ['rpt', 'fip'].forEach((key) => { renderTools(key); renderList(key); });
   }
+
+  // ---------- următorul turneu, sub fiecare clasament (Romania Padel Tour și FIP) ----------
+  // Vine de la /api/turnee. Cât un turneu e în desfășurare, îl reîncărcăm la un minut, doar cu pagina vizibilă.
+  // Dacă o sursă nu a răspuns, cheia ei lipsește din răspuns și păstrăm ce aveam; null = niciun turneu în vedere.
+  const TOUR = { rpt: undefined, fip: undefined, at: null }; // undefined = încă nu știm (sau sursa n-a răspuns)
+  const TZ = 'Europe/Bucharest';
+  const okUrl = (u) => (typeof u === 'string' && /^https:\/\/[^\s"'<>`]+$/.test(u) ? u : null);
+  const isDay = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
+  const todayRo = () => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date()); // AAAA-LL-ZZ
+  const daysTo = (iso) => Math.round((Date.parse(`${iso}T12:00:00Z`) - Date.parse(`${todayRo()}T12:00:00Z`)) / 864e5);
+  const dayRange = (a, b) => {
+    const f = new Intl.DateTimeFormat(loc(), { day: 'numeric', month: 'short', year: 'numeric' });
+    const d1 = new Date(`${a}T12:00:00`), d2 = new Date(`${b}T12:00:00`);
+    return !isDay(b) || a === b || !f.formatRange ? f.format(d1) : f.formatRange(d1, d2);
+  };
+  const tk = (k, ...a) => (T.ro[k] != null ? t(k, ...a) : null); // rundele vin din date: doar cheile pe care le avem
+  const caps = (s) => (s === s.toUpperCase() ? titleCase(s) : s);
+  function roundLabel(m) {
+    if (m.stage === 'group') return m.group ? t('nt.group', m.group) : t('nt.groups');
+    if (m.stage === '3rd') return t('nt.r.3rd');
+    if (m.stage === 'place') return t('nt.r.place');
+    const q = /^Q(\d+)$/.exec(m.round || '');
+    if (q) return t('nt.r.q', +q[1]);
+    return tk(`nt.r.${m.round}`) || m.round || '';
+  }
+  // unde a ajuns: „Calificat în semifinale”, „Eliminat în grupă”, „A câștigat turneul”…
+  const OUT_TONE = { winner: 'win', final: 'podium', third: 'podium', fourth: 'out', out: 'out', group: 'out' };
+  function outcome(o, ms) {
+    if (!o?.kind) return null;
+    let txt;
+    if (o.kind === 'out') txt = /^Q\d*$/.test(o.round || '') ? t('nt.o.outQ') : t('nt.o.out', tk(`nt.to.${o.round}`) || o.round || '');
+    else if (o.kind === 'next') {
+      if (!ms.some((m) => m.res)) return null; // n-a jucat încă: „calificat” n-ar avea sens
+      const to = tk(`nt.to.${o.round}`);
+      txt = to ? t('nt.o.next', to) : t('nt.o.nextAny');
+    } else txt = tk(`nt.o.${o.kind}`);
+    return txt && { txt, tone: OUT_TONE[o.kind] || 'go' };
+  }
+  // ora: Padel Tour dă momentul exact (îl arătăm în ora României); FIP dă ora locală a turneului
+  function whenText(m) {
+    const p = [];
+    if (m.at) {
+      const d = new Date(m.at);
+      p.push(new Intl.DateTimeFormat(loc(), { timeZone: TZ, weekday: 'short', day: 'numeric', month: 'short' }).format(d));
+      p.push(new Intl.DateTimeFormat(loc(), { timeZone: TZ, hour: '2-digit', minute: '2-digit' }).format(d));
+    } else if (isDay(m.date)) {
+      p.push(date(m.date, { weekday: 'short', day: 'numeric', month: 'short' }));
+      if (m.after) p.push(t('nt.after'));
+      else if (/^\d{2}:\d{2}$/.test(m.time || '')) p.push(t('nt.local', m.nb ? t('nt.nb', m.time) : m.time));
+    }
+    if (m.court) p.push(caps(m.court));
+    return p.join(' · ');
+  }
+  function matchRow(m) {
+    const done = m.res === 'W' || m.res === 'L';
+    const cls = m.live ? 'live' : done ? m.res.toLowerCase() : 'up';
+    const sub = m.live
+      ? `<span class="nm__when">${esc(t('nt.onCourt'))}${m.court ? ` · ${esc(caps(m.court))}` : ''}</span>`
+      : done ? '' : `<span class="nm__when">${esc(whenText(m))}</span>`;
+    const res = done
+      ? `<span class="nm__res" title="${esc(t(m.res === 'W' ? 'form.win' : 'form.loss'))}"><span aria-hidden="true">${t(m.res === 'W' ? 'nt.w' : 'nt.l')}</span><span class="sr-only">${esc(t(m.res === 'W' ? 'form.win' : 'form.loss'))}</span></span>`
+      : '';
+    return `<li class="nm nm--${cls}"><span class="nm__round">${esc(roundLabel(m))}</span>
+      <span class="nm__vs"><span class="nm__opp">vs ${esc(m.opp || '–')}</span>${sub}</span>
+      ${m.score ? `<span class="nm__score">${String(m.score).split(/\s+/).map((x) => `<span>${esc(x)}</span>`).join('')}</span>` : ''}${res}</li>`;
+  }
+  function nextHtml(key, d) {
+    const fip = key === 'fip';
+    const live = d.phase === 'live';
+    let when = dayRange(d.start, d.end);
+    if (d.phase === 'upcoming') {
+      const from = fip && isDay(d.qualyStart) && d.qualyStart < d.start ? d.qualyStart : d.start;
+      const k = daysTo(from);
+      if (k >= 0 && k <= 30) when += ` · ${k === 0 ? t('nt.today') : k === 1 ? t('nt.tomorrow') : t('nt.in', k)}`;
+    }
+    const meta = (fip
+      ? [[d.city, d.country].filter(Boolean).join(', '),
+        d.phase === 'upcoming' && isDay(d.qualyStart) && d.qualyStart < d.start && t('nt.qualy', date(d.qualyStart, { day: 'numeric', month: 'short' }))]
+      : [d.club, d.city && d.city !== d.club ? d.city : null, d.tier, Number(d.points) > 0 && `${n(+d.points)} ${t('r.pts')}`]
+    ).filter(Boolean);
+    const blocks = fip ? [{ partner: d.partner, matches: d.matches, outcome: d.outcome }] : d.divisions || [];
+    const body = blocks.map((x) => {
+      const ms = Array.isArray(x.matches) ? x.matches : [];
+      const line = [
+        !fip && x.name && `<b>${esc(dv(x.name))}</b>`,
+        x.partner && `${t('nt.with')} ${esc(x.partner)}`,
+        Number(x.seed) > 0 && Number(x.seed) <= 4 && esc(t('nt.seed', +x.seed)),
+        Number(x.pairs) > 1 && esc(t('nt.pairs', +x.pairs)),
+        x.record && ms.some((m) => m.res) && esc(t('nt.record', +x.record.won || 0, +x.record.lost || 0)),
+      ].filter(Boolean).join(' · ');
+      const o = outcome(x.outcome, ms);
+      return `<div class="next__div">${line ? `<p class="next__line">${line}</p>` : ''}
+        ${o ? `<p class="next__out next__out--${o.tone}">${o.tone === 'win' ? TROPHY : ''}${esc(o.txt)}</p>` : ''}
+        ${ms.length ? `<ol class="next__matches">${ms.map(matchRow).join('')}</ol>`
+          : `<p class="next__empty">${esc(t(d.phase === 'upcoming' ? 'nt.soon' : 'nt.noMatches'))}</p>`}</div>`;
+    }).join('');
+    const video = okUrl(d.video), url = okUrl(d.url);
+    const links = [
+      video && `<a class="btn btn--sm btn--live" href="${esc(video)}" target="_blank" rel="noopener">${PLAY}${esc(t(d.phase === 'done' ? 'nt.replay' : 'nt.watch'))}</a>`,
+      url && `<a class="source" href="${esc(url)}" target="_blank" rel="noopener">${esc(t(fip ? 'nt.page' : 'nt.draw'))}</a>`,
+    ].filter(Boolean).join('');
+    const later = !fip && Array.isArray(d.later) ? d.later.filter((l) => l?.name && isDay(l.start)) : [];
+    const at = live && TOUR.at && !Number.isNaN(Date.parse(TOUR.at))
+      ? new Intl.DateTimeFormat(loc(), { timeZone: TZ, hour: '2-digit', minute: '2-digit' }).format(new Date(TOUR.at)) : null;
+    return `<header class="next__head">${live
+      ? `<span class="next__pill"><i aria-hidden="true"></i>${esc(t('nt.live'))}</span>`
+      : `<span class="next__kicker">${esc(t(d.phase === 'done' ? 'nt.done' : 'nt.next'))}</span>`}
+        <span class="next__when">${esc(when)}</span></header>
+      <h4 class="next__name">${esc(fip ? titleCase(d.name) : d.name)}</h4>
+      ${meta.length ? `<p class="next__meta">${meta.map(esc).join(' · ')}</p>` : ''}
+      ${body}
+      ${links ? `<p class="next__links">${links}</p>` : ''}
+      ${later.length ? `<p class="next__later">${esc(t('nt.later'))}: ${later.map((l) => {
+        const u = okUrl(l.url), nm = esc(l.name);
+        return `${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${nm}</a>` : nm} <span>${esc(dayRange(l.start, l.end))}</span>`;
+      }).join(' · ')}</p>` : ''}
+      ${at ? `<p class="next__auto">${esc(t('nt.auto', at))}</p>` : ''}`;
+  }
+  function renderNext() {
+    ['rpt', 'fip'].forEach((key) => {
+      const box = $(`#${key}-next`);
+      if (!box) return;
+      const d = TOUR[key];
+      const ok = d && typeof d === 'object' && d.name && isDay(d.start);
+      // null = sursa a răspuns și nu e niciun turneu în vedere: lăsăm un rând scurt în loc de un card gol
+      const none = d === null;
+      box.hidden = !ok && !none;
+      box.classList.toggle('is-live', Boolean(ok && d.phase === 'live'));
+      box.classList.toggle('is-none', Boolean(!ok && none));
+      box.innerHTML = ok ? nextHtml(key, d)
+        : none ? `<header class="next__head"><span class="next__kicker">${esc(t('nt.next'))}</span></header><p class="next__empty">${esc(t('nt.none'))}</p>` : '';
+    });
+  }
+  let tourTimer = null;
+  const tourLive = () => TOUR.rpt?.phase === 'live' || TOUR.fip?.phase === 'live';
+  function loadTour() {
+    clearTimeout(tourTimer);
+    fetch('/api/turnee')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!d || typeof d !== 'object') return;
+        ['rpt', 'fip'].forEach((k) => { if (k in d) TOUR[k] = d[k] && typeof d[k] === 'object' ? d[k] : null; });
+        TOUR.at = typeof d.at === 'string' ? d.at : null;
+        renderNext();
+      })
+      .catch(() => {})
+      .finally(() => { if (tourLive() && !document.hidden) tourTimer = setTimeout(loadTour, 60000); });
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) clearTimeout(tourTimer);
+    else if (tourLive()) loadTour();
+  });
 
   // ---------- reels (copertă locală; embed-ul Instagram se încarcă abia la click) ----------
   const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5Z"/></svg>';
@@ -708,6 +864,7 @@
   $('#fact-age').textContent = now.getFullYear() - b.getFullYear() - (now < new Date(now.getFullYear(), 2, 4) ? 1 : 0);
 
   render();
+  loadTour();
   fetch('/data/stats.json', { cache: 'no-cache' })
     .then((r) => r.json())
     .then((d) => {

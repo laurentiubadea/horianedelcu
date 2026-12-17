@@ -48,7 +48,7 @@
   }
 
   const state = { me: null, items: [], filter: 'open', loadedAt: 0, days: 30, stats: null, gdays: 28, seo: null, prog: null, progAt: 0 };
-  const ALL_VIEWS = ['requests', 'program', 'stats', 'google', 'settings'];
+  const ALL_VIEWS = ['requests', 'program', 'stats', 'google', 'tour', 'settings'];
 
   /* ---------- API ---------- */
   async function api(op, data, query = '') {
@@ -72,7 +72,7 @@
   }
 
   /* ---------- Navigare ---------- */
-  const VIEWS = { cereri: 'requests', program: 'program', trafic: 'stats', google: 'google', setari: 'settings' };
+  const VIEWS = { cereri: 'requests', program: 'program', trafic: 'stats', google: 'google', turnee: 'tour', setari: 'settings' };
   function route() {
     if (!state.me) return;
     const h = location.hash.slice(1);
@@ -90,6 +90,7 @@
     if (view === 'program') loadProgram();
     if (view === 'stats') loadStats();
     if (view === 'google') loadSeo();
+    if (view === 'tour') loadTour();
     if (view === 'settings') renderSettings();
     window.scrollTo(0, 0);
   }
@@ -664,6 +665,60 @@
       loadProgram();
     } catch (err) {
       if (err.message !== 'auth') toast('Nu s-a putut.');
+    }
+  });
+
+  /* ---------- Turnee (blocul „Următorul turneu” de pe site) ---------- */
+  const TOUR_FIELDS = ['rptVideo', 'fipVideo', 'fipUrl', 'fipPartner'];
+  const TOUR_LABEL = { rptVideo: 'linkul live Padel Tour', fipVideo: 'linkul live FIP', fipUrl: 'linkul turneului FIP' };
+  const tourDayFmt = new Intl.DateTimeFormat('ro-RO', { day: 'numeric', month: 'short' });
+  const tDay = (iso) => tourDayFmt.format(new Date(iso + 'T12:00:00'));
+  function tourCard(title, d, empty) {
+    if (d === undefined) return `<div class="card"><h2>${title}</h2><p class="muted">Sursa nu răspunde acum. Pe site rămâne ce era afișat.</p></div>`;
+    if (!d) return `<div class="card"><h2>${title}</h2><p class="muted">${empty}</p></div>`;
+    const tag = { live: 'Live', done: 'Încheiat', upcoming: 'Urmează' }[d.phase] || '';
+    const divs = (d.divisions || [{ name: 'FIP', partner: d.partner, matches: d.matches || [] }]).map((x) => {
+      const played = x.matches.filter((m) => m.res).length;
+      return `<li>${esc(x.name)}${x.partner ? ` cu ${esc(x.partner)}` : ''} · ${x.matches.length ? `${played}/${x.matches.length} meciuri jucate` : 'meciurile nu sunt încă programate'}</li>`;
+    }).join('');
+    return `<div class="card"><h2>${title}<span class="tour-tag${d.phase === 'live' ? ' is-live' : ''}">${tag}</span></h2>
+      <p><b>${esc(d.name)}</b></p>
+      <p class="muted small">${esc(tDay(d.start))} – ${esc(tDay(d.end))}${d.city ? ` · ${esc(d.city)}` : ''}${d.video ? ' · cu link live' : ''}</p>
+      <ul>${divs}</ul></div>`;
+  }
+  async function loadTour() {
+    try {
+      const { cfg, data } = await api('tour');
+      $('#tour-now').innerHTML = tourCard('Romania Padel Tour', data.rpt, 'Niciun turneu la care e înscris acum.')
+        + tourCard('FIP', data.fip, cfg.fipUrl
+          ? 'Turneul pus mai jos apare pe site după următoarea verificare (se face de 3 ori pe zi).'
+          : 'Niciun turneu FIP găsit în următoarele 60 de zile.');
+      for (const k of TOUR_FIELDS) {
+        const el = $(`#tour-${k}`);
+        if (document.activeElement !== el) el.value = cfg[k] || '';
+        el.removeAttribute('aria-invalid');
+      }
+      $('#tour-saved').textContent = cfg.at ? `Ultima salvare: ${ago(Date.parse(cfg.at))}${cfg.by ? ` (${cfg.by})` : ''}` : '';
+    } catch (e) {
+      if (e.message !== 'auth') toast('Nu s-au putut încărca turneele.');
+    }
+  }
+  $('#tour-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = e.currentTarget.querySelector('[type=submit]');
+    const data = Object.fromEntries(TOUR_FIELDS.map((k) => [k, $(`#tour-${k}`).value.trim()]));
+    TOUR_FIELDS.forEach((k) => $(`#tour-${k}`).removeAttribute('aria-invalid'));
+    btn.disabled = true;
+    try {
+      await api('tour-save', data);
+      toast('Salvat. Pe site apare în câteva minute.');
+      loadTour();
+    } catch (err) {
+      const bad = err.data?.fields || [];
+      bad.forEach((k) => $(`#tour-${k}`)?.setAttribute('aria-invalid', 'true'));
+      if (err.message !== 'auth') toast(bad.length ? `Nu pare bun: ${bad.map((k) => TOUR_LABEL[k] || k).join(', ')}.` : 'Nu s-a putut salva.');
+    } finally {
+      btn.disabled = false;
     }
   });
 
