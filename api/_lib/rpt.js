@@ -31,7 +31,7 @@ const tUrl = (t) => (t.club?.slug && t.slug && t.start_date
 const tierOf = (t) => (String(t.circuit || '').split(/\s+-\s+/).pop() || '').trim() || null;
 
 // „6 7(7)” / „2 6(2)” → „6-2 7-6(2)”, din perspectiva lui Horia (mine = scorul echipei lui)
-function score(mine, theirs) {
+export function score(mine, theirs) {
   const a = String(mine || '').trim().split(/\s+/).filter(Boolean);
   const b = String(theirs || '').trim().split(/\s+/).filter(Boolean);
   if (!a.length || !b.length) return null;
@@ -52,7 +52,7 @@ const MATCH_SEL = [
 ].join(',');
 
 // Rundele eliminatorii: ultima rundă e finala, cea dinainte semifinala etc.
-const KO = ['F', 'SF', 'QF', 'R16', 'R32', 'R64'];
+export const KO = ['F', 'SF', 'QF', 'R16', 'R32', 'R64'];
 
 async function division(entry, t) {
   const cat = entry.category;

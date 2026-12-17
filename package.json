@@ -5,7 +5,8 @@
   "scripts": {
     "update-stats": "node scripts/update-stats.mjs",
     "seo": "node scripts/build-seo.mjs",
-    "dev": "npx --yes serve public -l 4321"
+    "dev": "npx --yes serve public -l 4321",
+    "istoric": "node scripts/istoric.mjs"
   },
   "devDependencies": {
     "playwright": "^1.65.2"

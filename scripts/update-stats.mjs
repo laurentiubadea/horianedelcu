@@ -9,6 +9,7 @@ import { readFile, writeFile, access, mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { buildSeo } from './build-seo.mjs';
+import { updateAll } from './istoric.mjs';
 
 const SOURCES = {
   fip: 'https://www.padelfip.com/player/horia-vladimir-nedelcu/',
@@ -334,6 +335,10 @@ const ctx = await browser.newContext({
   locale: 'ro-RO',
 });
 const page = await ctx.newPage();
+// Cheia publică a bazei padeltour.ro (o folosește pagina lor în browser): o luăm de acolo pentru arhiva de meciuri,
+// ca să nu fie nevoie de un secret în GitHub. Local merge și cu PADELTOUR_KEY din mediu.
+let padeltourKey = process.env.PADELTOUR_KEY || null;
+page.on('request', (r) => { if (!padeltourKey && r.url().includes('.supabase.co/rest/')) padeltourKey = r.headers().apikey || null; });
 
 try {
   out.fip = parseFip(await getText(page, SOURCES.fip, () => /fip ranking/i.test(document.body.textContent), 'raw'));
@@ -420,6 +425,13 @@ if (errors.length) out.lastErrors = errors;
 else delete out.lastErrors;
 
 await writeFile(OUT, JSON.stringify(out, null, 2) + '\n');
+
+// Istoricul pe termen lung: meciuri.csv, turnee.csv și un rând pe zi în istoric.csv (vezi scripts/istoric.mjs)
+try {
+  console.log('Istoric:', await updateAll(out, failed, { key: padeltourKey, day: today }));
+} catch (e) {
+  errors.push(`istoric: ${e.message}`);
+}
 
 // SEO + AEO: cifrele zilei în HTML-ul static, pagina /en, FAQ, sitemap, llms.txt
 try {

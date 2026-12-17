@@ -11,8 +11,21 @@ Un site static (HTML, CSS și JS, fără framework) găzduit pe Vercel. Statisti
    - podiumul Masculin 1: https://www.padeltour.ro/clasamente?d=Masculin%201 (primii 3, cu cluburile și punctele lor).
 3. Tot atunci descarcă în `public/img/reels/` coperta fiecărui reel nou trecut în `config.js`.
 4. Rezultatul ajunge în `public/data/stats.json`.
+   Tot atunci se completează arhiva din `public/data/`: `istoric.csv`, `meciuri.csv`, `turnee.csv` (vezi „Istoricul pe termen lung” mai jos).
 5. Apoi [scripts/build-seo.mjs](scripts/build-seo.mjs) pregătește site-ul pentru Google și asistenții AI (vezi mai jos). Dacă s-a schimbat ceva, GitHub face commit, iar Vercel publică automat noua versiune.
 6. Dacă o sursă pică sau își schimbă structura, scriptul păstrează valorile vechi pentru ea și site-ul nu se strică. Workflow-ul apare cu roșu în GitHub doar dacă pică ambele surse.
+
+## Istoricul pe termen lung
+
+Robotul zilnic completează trei fișiere CSV în `public/data/` ([scripts/istoric.mjs](scripts/istoric.mjs)). Nu se șterge nimic din ele, deci rămân și după ce sursele schimbă sau pierd datele vechi. Se deschid în Excel sau Google Sheets, sau direct pe site (de exemplu https://horianedelcu.com/data/meciuri.csv). Cresc cu câteva zeci de KB pe an.
+
+| Fișier | Ce ține |
+|---|---|
+| `istoric.csv` | un rând pe zi: locul și punctele FIP (plus Race și victorii–înfrângeri în carieră), locul și punctele pe Romania Padel Tour la masculin și la mixt, victorii, înfrângeri, titluri, nivelul padeltour.ro, seria de victorii și seria de titluri în curs. Dacă o sursă pică într-o zi, coloanele ei rămân goale. |
+| `meciuri.csv` | fiecare meci de pe Romania Padel Tour: data și ora, turneul, divizia, faza, partenerul, adversarii, scorul, V/Î, W.O. Vine din baza publică padeltour.ro; cheia ei publică robotul o preia din pagina lor, deci nu e nevoie de niciun secret în GitHub. |
+| `turnee.csv` | fiecare turneu, Padel Tour și FIP: divizia, partenerul, rezultatul și punctele. Lista FIP de pe padelfip.com acoperă doar ultimele 12 luni, de aceea o arhivăm. |
+
+`npm run istoric` face rezumatul: cât timp a stat pe fiecare loc în România și în ce zonă a clasamentului FIP, cea mai lungă serie de victorii și de meciuri fără set pierdut, seturi și tiebreak-uri, titluri la rând pe fiecare divizie, finale și podiumuri, rezultatele cu fiecare partener și cu adversarii întâlniți cel mai des, plus rezumatul FIP. Istoricul clasamentului FIP pornește din martie 2025, meciurile Padel Tour din ianuarie 2026 (de când există platforma), clasamentul din România din 8 decembrie 2026. La turneele vechi, unde padeltour.ro nu are ora meciurilor, ordinea meciurilor din aceeași zi e aproximativă, deci și începutul sau sfârșitul unei serii poate fi decalat cu un meci.
 
 ## Ce editezi de mână
 
