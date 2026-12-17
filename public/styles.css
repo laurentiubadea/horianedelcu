@@ -453,6 +453,7 @@ html.menu-open { overflow: hidden; }
 .next__links { display: flex; align-items: center; gap: 10px 18px; flex-wrap: wrap; margin: 16px 0 0; }
 .btn--live { background: #e11d48; color: #fff; }
 .btn--live svg { width: 14px; height: 14px; fill: currentColor; }
+.btn--live small { font-size: 12px; font-weight: 500; opacity: .8; padding-left: 8px; margin-left: 2px; border-left: 1px solid #ffffff59; }
 @media (hover: hover) and (pointer: fine) { .btn--live:hover { background: #be123c; } }
 .next__later { margin: 14px 0 0; font-size: 13px; color: var(--muted); }
 .next__later a { color: var(--ink-2); font-weight: 600; border-bottom: 1px solid var(--line); }

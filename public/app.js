@@ -408,6 +408,7 @@
   const TOUR = { rpt: undefined, fip: undefined, at: null }; // undefined = încă nu știm (sau sursa n-a răspuns)
   const TZ = 'Europe/Bucharest';
   const okUrl = (u) => (typeof u === 'string' && /^https:\/\/[^\s"'<>`]+$/.test(u) ? u : null);
+  const host = (u) => { try { return new URL(u).hostname.replace(/^(?:www|m)\./, ''); } catch { return ''; } };
   const isDay = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
   const todayRo = () => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date()); // AAAA-LL-ZZ
   const daysTo = (iso) => Math.round((Date.parse(`${iso}T12:00:00Z`) - Date.parse(`${todayRo()}T12:00:00Z`)) / 864e5);
@@ -499,7 +500,7 @@
     }).join('');
     const video = okUrl(d.video), url = okUrl(d.url);
     const links = [
-      video && `<a class="btn btn--sm btn--live" href="${esc(video)}" target="_blank" rel="noopener">${PLAY}${esc(t(d.phase === 'done' ? 'nt.replay' : 'nt.watch'))}</a>`,
+      video && `<a class="btn btn--sm btn--live" href="${esc(video)}" target="_blank" rel="noopener">${PLAY}${esc(t(d.phase === 'done' ? 'nt.replay' : 'nt.watch'))}${host(video) ? `<small>${esc(host(video))}</small>` : ''}</a>`,
       url && `<a class="source" href="${esc(url)}" target="_blank" rel="noopener">${esc(t(fip ? 'nt.page' : 'nt.draw'))}</a>`,
     ].filter(Boolean).join('');
     const later = !fip && Array.isArray(d.later) ? d.later.filter((l) => l?.name && isDay(l.start)) : [];

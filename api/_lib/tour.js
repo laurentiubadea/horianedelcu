@@ -11,10 +11,22 @@ const CFG_KEY = 'tour:cfg';
 const KEEP_DONE_DAYS = 2;
 const addDays = (iso, d) => new Date(Date.parse(`${iso}T12:00:00Z`) + d * 86400000).toISOString().slice(0, 10);
 
-// Linkurile se acceptă doar ca https; pentru transmisiuni, doar platformele video cunoscute
-const VIDEO = /^https:\/\/(?:www\.|m\.)?(?:youtube\.com|youtu\.be|facebook\.com|fb\.watch|twitch\.tv|instagram\.com|tiktok\.com)\/[^\s"'<>`]{1,280}$/i;
+// Transmisiunea poate fi pe orice site (YouTube, Facebook, site-ul clubului…), dar doar https, cu un domeniu
+// adevărat și fără „utilizator@” în adresă (https://youtube.com@alt-site.ro ar duce de fapt pe alt-site.ro).
+// Pe site, lângă buton apare domeniul, ca vizitatorul să știe unde ajunge.
+const SAFE = /^https:\/\/[^\s"'<>`\\]{4,300}$/i;
 const FIP_EVENT = /^https:\/\/(?:www\.)?padelfip\.com\/(?:[a-z]{2}\/)?events\/[a-z0-9-]+\/?$/i;
-export const cleanVideo = (s) => { const v = String(s || '').trim(); return VIDEO.test(v) ? v : ''; };
+export function cleanVideo(s) {
+  const v = String(s || '').trim();
+  if (!SAFE.test(v)) return '';
+  try {
+    const u = new URL(v);
+    const host = u.hostname;
+    const ok = u.protocol === 'https:' && !u.username && !u.password && !u.port
+      && /^(?:[a-z0-9-]+\.)+[a-z]{2,}$/i.test(host); // nume de domeniu, nu IP sau localhost
+    return ok ? v : '';
+  } catch { return ''; }
+}
 export const cleanFipUrl = (s) => { const v = String(s || '').trim(); return FIP_EVENT.test(v) ? v.replace(/\/?$/, '/') : ''; };
 
 export async function readCfg() {
