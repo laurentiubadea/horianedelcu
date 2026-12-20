@@ -10,11 +10,11 @@
     "rank": 1,
     "points": 6800,
     "totalPoints": 9726,
-    "tournamentsPlayed": 10,
-    "wins": 58,
+    "tournamentsPlayed": 11,
+    "wins": 61,
     "losses": 5,
     "winRate": 92,
-    "level": 11.29,
+    "level": 11.33,
     "titles": {
       "gold": 12,
       "silver": 0,
@@ -74,27 +74,6 @@
       "matches": [
         {
           "win": true,
-          "score": "6-2 6-4",
-          "vs": "Rikardson Jesper / Alexandru Hering",
-          "tournament": "Padel Palace - Major",
-          "date": "2026-11-20"
-        },
-        {
-          "win": true,
-          "score": "6-4 6-1",
-          "vs": "Patric Dobra / Bristan Bogdan",
-          "tournament": "Padel Palace - Major",
-          "date": "2026-11-20"
-        },
-        {
-          "win": true,
-          "score": "6-4 7-5",
-          "vs": "Șciuca Vitalie / Tropin Cătălin",
-          "tournament": "Padel Palace - Major",
-          "date": "2026-11-21"
-        },
-        {
-          "win": true,
           "score": "6-0 7-5",
           "vs": "Alex Dumitru / Dinu Serbanescu",
           "tournament": "Padel Palace - Major",
@@ -141,18 +120,39 @@
           "vs": "Robert Coman / Armand Baboian",
           "tournament": "IN7 Club Sibiu - Master Finals",
           "date": "2026-12-06"
+        },
+        {
+          "win": true,
+          "score": "6-3 6-3",
+          "vs": "Nica Andrei / Antonescu Vasile",
+          "tournament": "F7 Padel - Grand Open",
+          "date": "2026-12-19"
+        },
+        {
+          "win": true,
+          "score": "6-1 6-4",
+          "vs": "Catalin Tamas / Alexe Bucur",
+          "tournament": "F7 Padel - Grand Open",
+          "date": "2026-12-19"
+        },
+        {
+          "win": true,
+          "score": "6-1 6-1",
+          "vs": "Mihnea Zaharia / Alex Carpen",
+          "tournament": "F7 Padel - Grand Open",
+          "date": "2026-12-19"
         }
       ]
     },
     "sets": {
       "rate": 92,
-      "won": 110,
+      "won": 116,
       "lost": 10
     },
     "divisionRecords": [
       {
         "division": "Masculin 1",
-        "won": 46,
+        "won": 49,
         "lost": 3,
         "rate": 94
       },
@@ -163,148 +163,7 @@
         "rate": 86
       }
     ],
-    "results": [
-      {
-        "tournament": "IN7 Club Sibiu - Master Finals",
-        "division": "Masculin 1",
-        "partner": "Mocanu Denis",
-        "date": "2026-12-04",
-        "result": "Câștigător",
-        "place": 1,
-        "placeTo": null,
-        "points": 1000
-      },
-      {
-        "tournament": "Padel Palace - Major",
-        "division": "Masculin 1",
-        "partner": "Alfonso Monteagudo Malbastre",
-        "date": "2026-11-19",
-        "result": "Câștigător",
-        "place": 1,
-        "placeTo": null,
-        "points": 1000
-      },
-      {
-        "tournament": "Padel Zone Oradea - Grand Open",
-        "division": "Mixt 1",
-        "partner": "Lucia Rosa Vadillo",
-        "date": "2026-11-13",
-        "result": "Câștigător",
-        "place": 1,
-        "placeTo": null,
-        "points": 600
-      },
-      {
-        "tournament": "Padel Zone Oradea - Grand Open",
-        "division": "Masculin 1",
-        "partner": "Mateusz Lipiński",
-        "date": "2026-11-13",
-        "result": "Locul 3",
-        "place": 3,
-        "placeTo": null,
-        "points": 300
-      },
-      {
-        "tournament": "Elite Padel - Major",
-        "division": "Masculin 1",
-        "partner": "Mihnea Zaharia",
-        "date": "2026-08-13",
-        "result": "Câștigător",
-        "place": 1,
-        "placeTo": null,
-        "points": 1000
-      },
-      {
-        "tournament": "Elite Padel - Major",
-        "division": "Mixt 1",
-        "partner": "Cristina Aiello",
-        "date": "2026-08-13",
-        "result": "Câștigător",
-        "place": 1,
-        "placeTo": null,
-        "points": 1000
-      },
-      {
-        "tournament": "Volia Padel - Grand Open",
-        "division": "Masculin 1",
-        "partner": "Mihnea Zaharia",
-        "date": "2026-07-24",
-        "result": "Câștigător",
-        "place": 1,
-        "placeTo": null,
-        "points": 600
-      },
-      {
-        "tournament": "Elite Padel - Grand Open",
-        "division": "Masculin 1",
-        "partner": "Voina Bogdan",
-        "date": "2026-06-05",
-        "result": "Câștigător",
-        "place": 1,
-        "placeTo": null,
-        "points": 600
-      },
-      {
-        "tournament": "Padel Zone Oradea - Grand Open",
-        "division": "Masculin 1",
-        "partner": "Mihnea Zaharia",
-        "date": "2026-03-20",
-        "result": "Câștigător",
-        "place": 1,
-        "placeTo": null,
-        "points": 600
-      },
-      {
-        "tournament": "SMASH Sports Center - Grand Open",
-        "division": "Masculin 1",
-        "partner": "Dinu Serbanescu",
-        "date": "2026-02-20",
-        "result": "Locul 3",
-        "place": 3,
-        "placeTo": null,
-        "points": 300
-      },
-      {
-        "tournament": "SMASH Sports Center - Grand Open",
-        "division": "Mixt 1",
-        "partner": "Bodescu Anamaria",
-        "date": "2026-02-20",
-        "result": "Locurile 9–16",
-        "place": 9,
-        "placeTo": 16,
-        "points": 126
-      },
-      {
-        "tournament": "Magic Smash Club - Grand Open",
-        "division": "Masculin 1",
-        "partner": "Dinu Serbanescu",
-        "date": "2026-02-06",
-        "result": "Locul 3",
-        "place": 3,
-        "placeTo": null,
-        "points": 300
-      },
-      {
-        "tournament": "Magic Smash Club - Grand Open",
-        "division": "Mixt 1",
-        "partner": "Elisa Săraru",
-        "date": "2026-02-06",
-        "result": "Câștigător",
-        "place": 1,
-        "placeTo": null,
-        "points": 600
-      },
-      {
-        "tournament": "Elite Padel - Open",
-        "division": "Masculin 1",
-        "partner": "Dinu Serbanescu",
-        "date": "2026-01-30",
-        "result": "Câștigător",
-        "place": 1,
-        "placeTo": null,
-        "points": 500
-      }
-    ]
+    "results": []
   },
   "history": [
     {
@@ -383,9 +242,16 @@
       "fipPoints": 60,
       "rptRank": 1,
       "rptPoints": 6800
+    },
+    {
+      "date": "2026-12-20",
+      "fipRank": 477,
+      "fipPoints": 60,
+      "rptRank": 1,
+      "rptPoints": 6800
     }
   ],
-  "updatedAt": "2026-12-19T10:31:22.164Z",
+  "updatedAt": "2026-12-20T10:38:49.193Z",
   "fip": {
     "url": "https://www.padelfip.com/player/horia-vladimir-nedelcu/",
     "rankDate": "2026-12-14",
