@@ -4,7 +4,7 @@ Un site static (HTML, CSS și JS, fără framework) găzduit pe Vercel. Statisti
 
 ## Cum funcționează
 
-1. GitHub Actions ([.github/workflows/update-stats.yml](.github/workflows/update-stats.yml)) rulează zilnic la 05:00 UTC.
+1. GitHub Actions ([.github/workflows/update-stats.yml](.github/workflows/update-stats.yml)) rulează la 3 ore (GitHub pornește rulările programate cu întârziere, uneori de câteva ore). Dacă sursele nu spun nimic nou față de rularea anterioară din aceeași zi, nu face commit.
 2. Scriptul [scripts/update-stats.mjs](scripts/update-stats.mjs) deschide cu Playwright paginile publice:
    - FIP: https://www.padelfip.com/player/horia-vladimir-nedelcu/ (rang, puncte, cel mai bun loc, turneele punctate, istoricul săptămânal al clasamentului);
    - Romania Padel Tour: https://www.padeltour.ro/horia (loc, puncte, victorii și înfrângeri, win rate, seturi, titluri, forma recentă, istoricul turneelor);
@@ -159,11 +159,13 @@ Dacă tab-ul arată o eroare, mesajul spune care pas lipsește (acces, cheie sau
 
 ## Următorul turneu (sub clasamente)
 
-Sub fiecare clasament din #statistici apare următorul turneu al lui Horia. Cât se joacă, blocul devine **LIVE** și arată meciurile lui unul câte unul (adversari, scor, V/Î, ora și terenul meciurilor care urmează) și unde a ajuns: „Calificat în semifinale”, „Eliminat în grupă”, „A câștigat turneul”. După final, rezultatul mai rămâne 2 zile. Pagina se reîncarcă singură la un minut cât e un turneu live.
+Sub fiecare clasament din #statistici apare următorul turneu al lui Horia. Cât se joacă, blocul devine **LIVE** și arată meciurile lui unul câte unul (adversari, scor, V/Î, ora și terenul meciurilor care urmează) și unde a ajuns: „Calificat în semifinale”, „Eliminat în grupă”, „A câștigat turneul”. După final, rezultatul mai rămâne 2 zile. Datele se reîncarcă singure la un minut cât e un turneu live, la 5 minute în rest și când vizitatorul se întoarce în pagină.
+
+Tot de aici vin, la zi, forma (ultimele 10 meciuri), victoriile și înfrângerile și seturile din cardul Romania Padel Tour. Sunt calculate din meciuri ca pe padeltour.ro, fără W.O. Punctele, locul, titlurile și lista de turnee vin de la robot.
 
 - **Romania Padel Tour** ([api/_lib/rpt.js](api/_lib/rpt.js)): datele vin din baza de date publică a padeltour.ro (Supabase), aceeași pe care o citește site-ul lor în browser, cu cheia lor „publishable”, ținută în `PADELTOUR_KEY`. Dacă o schimbă, noua cheie e în codul paginilor padeltour.ro (`sb_publishable_…`). Fără cheie, blocul nu apare.
 - **FIP**: turneul îl găsește robotul [scripts/fip-next.mjs](scripts/fip-next.mjs), rulat de 3 ori pe zi de [.github/workflows/fip-next.yml](.github/workflows/fip-next.yml). Ia turneele CUPRA FIP Tour din următoarele 60 de zile și caută numele lui Horia în lista de înscriși (aproape de turneu și în tablouri). Rezultatul ajunge în `public/data/fip-next.json`. Tot de pe pagina turneului ia codul widgetului oficial de scor (matchscorerlive.com), din care [api/_lib/fiplive.js](api/_lib/fiplive.js) citește meciurile live. FIP publică listele de înscriși cu aproximativ două săptămâni înainte, iar tablourile cu câteva zile înainte.
-- [api/turnee.js](api/turnee.js) adună totul. Răspunsul stă în CDN-ul Vercel un minut cât e un turneu live și 10 minute în rest, deci sursele primesc cel mult o cerere pe minut, oricâți vizitatori ar fi.
+- [api/turnee.js](api/turnee.js) adună totul. Răspunsul stă în CDN-ul Vercel un minut cât e un turneu live (sau începe azi ori mâine) și 5 minute în rest, deci sursele sunt întrebate cel mult o dată pe minut, oricâți vizitatori ar fi. Dacă o sursă nu răspunde, cererea se reia o dată, apoi se folosește ultimul răspuns bun (Redis, `tour:last`, 3 zile), cu ora lui. Pagina reîncearcă și ea după 4, 10, 20 și 40 de secunde.
 - **Din admin** (tabul **Turnee**): linkul transmisiunii live (orice link https: YouTube, Facebook, site-ul clubului etc.), care apare ca buton „Urmărește live” cu domeniul alături, și, dacă robotul nu găsește turneul FIP, linkul paginii lui de pe padelfip.com (plus partenerul). Se salvează în Redis (`tour:cfg`).
 
 Test local: `node scripts/fip-next.mjs` (cu `FIP_URL=<link turneu>`, `TODAY=AAAA-LL-ZZ` și `FIP_OUT=<fișier>` pentru simulări).

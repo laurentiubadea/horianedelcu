@@ -206,10 +206,17 @@ function parseRpt(text) {
   const results = [];
   const iHist = L.findIndex((l) => up(l) === 'ISTORIC TURNEE PLATFORMĂ');
   if (iHist !== -1) {
-    for (let k = iHist + 1; k + 5 < L.length; ) {
-      if (/^Arată/i.test(L[k]) || up(L[k]) === L[k] && L[k].length > 3) break;
-      const [tournament, division, withP, date, result, pts] = L.slice(k, k + 6);
-      if (!/^cu /.test(withP) || !/pts$/.test(pts)) break;
+    // fiecare turneu începe cu „nume, divizie, cu Partener, dată”; restul rândurilor diferă: un turneu în desfășurare
+    // n-are încă rezultat sau puncte, deci îl sărim fără să pierdem ce urmează după el
+    const isItem = (k) => /^cu /.test(L[k] || '') && roDate(L[k + 1]);
+    const heads = [];
+    for (let k = iHist + 3, gap = 0; k < L.length && gap < 12; k++, gap++) if (isItem(k)) { heads.push(k); gap = 0; }
+    for (const [j, k] of heads.entries()) {
+      const tail = L.slice(k + 2, Math.min(heads[j + 1] ? heads[j + 1] - 2 : k + 5, k + 5)).filter((l) => l !== '↗');
+      const [tournament, division, withP, date] = L.slice(k - 2, k + 2);
+      const pts = tail.find((l) => /pts$/.test(l));
+      const result = tail.find((l) => l !== pts);
+      if (!pts || !result) continue;
       // „Câștigător”, „Finalist”, „Locul 3”, „Locurile 9–16” (interval: păstrăm ambele capete)
       const range = /(\d+)\s*[–-]\s*(\d+)/.exec(result);
       const single = /(\d+)/.exec(result);
@@ -223,7 +230,6 @@ function parseRpt(text) {
         placeTo: range ? +range[2] : null,
         points: num(pts),
       });
-      k += L[k + 6] === '↗' ? 7 : 6;
     }
   }
 
@@ -375,6 +381,10 @@ try {
   });
   await page.waitForTimeout(1500);
   out.rpt = parseRpt(await page.evaluate(() => document.body.innerText));
+  if (!out.rpt.results.length && old.rpt?.results?.length) {
+    out.rpt.results = old.rpt.results;
+    errors.push('Padel Tour: lista de turnee nu a putut fi citită, o păstrăm pe cea veche');
+  }
   // Detaliile ultimelor meciuri (rezultat, scor, adversari, turneu, data), din titlurile bulinelor „Formă recentă”.
   // Ordinea e aceeași ca pe padeltour.ro: primul = cel mai vechi, ultimul = cel mai recent.
   if (out.rpt?.form?.sequence?.length) {
@@ -411,6 +421,14 @@ await browser.close();
 
 // Istoric (un punct pe zi), pentru graficul de evoluție
 const today = new Date().toISOString().slice(0, 10);
+
+// Robotul rulează de mai multe ori pe zi, ca rezultatele să ajungă repede pe site. Dacă azi a mai scris o dată
+// și sursele spun același lucru, nu atinge nimic: fără commit și fără deploy degeaba.
+const same = (o) => JSON.stringify({ ...o, updatedAt: 0, lastErrors: 0, history: 0 });
+if (old.updatedAt?.slice(0, 10) === today && same(old) === same(out)) {
+  console.log('Nimic nou față de rularea anterioară de azi.', errors.length ? `Avertismente: ${errors.join(' | ')}` : '');
+  process.exit(failed.fip && failed.rpt ? 1 : 0);
+}
 const history = (old.history || []).filter((h) => h.date !== today);
 history.push({
   date: today,

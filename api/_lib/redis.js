@@ -5,12 +5,12 @@ const token = () => process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_R
 
 export const hasRedis = () => Boolean(base() && token());
 
-async function call(path, payload) {
+async function call(path, payload, ms = 8000) {
   const r = await fetch(`${base()}${path}`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token()}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
-    signal: AbortSignal.timeout(8000),
+    signal: AbortSignal.timeout(ms),
   });
   const j = await r.json().catch(() => null);
   if (!r.ok || !j) throw new Error(`redis ${r.status}`);
@@ -25,9 +25,9 @@ export async function redis(...cmd) {
 }
 
 // pipeline([['INCR', 'a'], ['GET', 'b']]) → [rezultat1, rezultat2], într-un singur drum până la server
-export async function pipeline(cmds) {
+export async function pipeline(cmds, ms) {
   if (!cmds.length) return [];
-  const j = await call('/pipeline', cmds);
+  const j = await call('/pipeline', cmds, ms);
   return j.map((x) => {
     if (x.error) throw new Error(x.error);
     return x.result;

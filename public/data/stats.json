@@ -8,19 +8,23 @@
     "url": "https://www.padeltour.ro/horia",
     "mainDivision": "Masculin 1",
     "rank": 1,
-    "points": 6800,
-    "totalPoints": 9726,
+    "points": 7400,
+    "totalPoints": 10326,
     "tournamentsPlayed": 11,
-    "wins": 61,
+    "wins": 62,
     "losses": 5,
-    "winRate": 92,
+    "winRate": 93,
     "level": 11.33,
     "titles": {
-      "gold": 12,
+      "gold": 13,
       "silver": 0,
       "bronze": 3
     },
     "recentTitles": [
+      {
+        "tournament": "F7 Padel - Grand Open",
+        "division": "Masculin 1"
+      },
       {
         "tournament": "IN7 Club Sibiu - Master Finals",
         "division": "Masculin 1"
@@ -36,18 +40,14 @@
       {
         "tournament": "Elite Padel - Major",
         "division": "Masculin 1"
-      },
-      {
-        "tournament": "Elite Padel - Major",
-        "division": "Mixt 1"
       }
     ],
     "divisions": [
       {
         "rank": 1,
         "division": "Masculin 1",
-        "tournaments": 11,
-        "points": 6800
+        "tournaments": 12,
+        "points": 7400
       },
       {
         "rank": 6,
@@ -72,13 +72,6 @@
         "W"
       ],
       "matches": [
-        {
-          "win": true,
-          "score": "6-0 7-5",
-          "vs": "Alex Dumitru / Dinu Serbanescu",
-          "tournament": "Padel Palace - Major",
-          "date": "2026-11-21"
-        },
         {
           "win": true,
           "score": "6-1 6-3",
@@ -141,18 +134,25 @@
           "vs": "Mihnea Zaharia / Alex Carpen",
           "tournament": "F7 Padel - Grand Open",
           "date": "2026-12-19"
+        },
+        {
+          "win": true,
+          "score": "6-2 6-3",
+          "vs": "Daniel Aparisi / Gonzalo Ferrero",
+          "tournament": "F7 Padel - Grand Open",
+          "date": "2026-12-20"
         }
       ]
     },
     "sets": {
       "rate": 92,
-      "won": 116,
+      "won": 118,
       "lost": 10
     },
     "divisionRecords": [
       {
         "division": "Masculin 1",
-        "won": 49,
+        "won": 50,
         "lost": 3,
         "rate": 94
       },
@@ -163,7 +163,158 @@
         "rate": 86
       }
     ],
-    "results": []
+    "results": [
+      {
+        "tournament": "F7 Padel - Grand Open",
+        "division": "Masculin 1",
+        "partner": "Mocanu Denis",
+        "date": "2026-12-18",
+        "result": "Câștigător",
+        "place": 1,
+        "placeTo": null,
+        "points": 600
+      },
+      {
+        "tournament": "IN7 Club Sibiu - Master Finals",
+        "division": "Masculin 1",
+        "partner": "Mocanu Denis",
+        "date": "2026-12-04",
+        "result": "Câștigător",
+        "place": 1,
+        "placeTo": null,
+        "points": 1000
+      },
+      {
+        "tournament": "Padel Palace - Major",
+        "division": "Masculin 1",
+        "partner": "Alfonso Monteagudo Malbastre",
+        "date": "2026-11-19",
+        "result": "Câștigător",
+        "place": 1,
+        "placeTo": null,
+        "points": 1000
+      },
+      {
+        "tournament": "Padel Zone Oradea - Grand Open",
+        "division": "Mixt 1",
+        "partner": "Lucia Rosa Vadillo",
+        "date": "2026-11-13",
+        "result": "Câștigător",
+        "place": 1,
+        "placeTo": null,
+        "points": 600
+      },
+      {
+        "tournament": "Padel Zone Oradea - Grand Open",
+        "division": "Masculin 1",
+        "partner": "Mateusz Lipiński",
+        "date": "2026-11-13",
+        "result": "Locul 3",
+        "place": 3,
+        "placeTo": null,
+        "points": 300
+      },
+      {
+        "tournament": "Elite Padel - Major",
+        "division": "Masculin 1",
+        "partner": "Mihnea Zaharia",
+        "date": "2026-08-13",
+        "result": "Câștigător",
+        "place": 1,
+        "placeTo": null,
+        "points": 1000
+      },
+      {
+        "tournament": "Elite Padel - Major",
+        "division": "Mixt 1",
+        "partner": "Cristina Aiello",
+        "date": "2026-08-13",
+        "result": "Câștigător",
+        "place": 1,
+        "placeTo": null,
+        "points": 1000
+      },
+      {
+        "tournament": "Volia Padel - Grand Open",
+        "division": "Masculin 1",
+        "partner": "Mihnea Zaharia",
+        "date": "2026-07-24",
+        "result": "Câștigător",
+        "place": 1,
+        "placeTo": null,
+        "points": 600
+      },
+      {
+        "tournament": "Elite Padel - Grand Open",
+        "division": "Masculin 1",
+        "partner": "Voina Bogdan",
+        "date": "2026-06-05",
+        "result": "Câștigător",
+        "place": 1,
+        "placeTo": null,
+        "points": 600
+      },
+      {
+        "tournament": "Padel Zone Oradea - Grand Open",
+        "division": "Masculin 1",
+        "partner": "Mihnea Zaharia",
+        "date": "2026-03-20",
+        "result": "Câștigător",
+        "place": 1,
+        "placeTo": null,
+        "points": 600
+      },
+      {
+        "tournament": "SMASH Sports Center - Grand Open",
+        "division": "Masculin 1",
+        "partner": "Dinu Serbanescu",
+        "date": "2026-02-20",
+        "result": "Locul 3",
+        "place": 3,
+        "placeTo": null,
+        "points": 300
+      },
+      {
+        "tournament": "SMASH Sports Center - Grand Open",
+        "division": "Mixt 1",
+        "partner": "Bodescu Anamaria",
+        "date": "2026-02-20",
+        "result": "Locurile 9–16",
+        "place": 9,
+        "placeTo": 16,
+        "points": 126
+      },
+      {
+        "tournament": "Magic Smash Club - Grand Open",
+        "division": "Masculin 1",
+        "partner": "Dinu Serbanescu",
+        "date": "2026-02-06",
+        "result": "Locul 3",
+        "place": 3,
+        "placeTo": null,
+        "points": 300
+      },
+      {
+        "tournament": "Magic Smash Club - Grand Open",
+        "division": "Mixt 1",
+        "partner": "Elisa Săraru",
+        "date": "2026-02-06",
+        "result": "Câștigător",
+        "place": 1,
+        "placeTo": null,
+        "points": 600
+      },
+      {
+        "tournament": "Elite Padel - Open",
+        "division": "Masculin 1",
+        "partner": "Dinu Serbanescu",
+        "date": "2026-01-30",
+        "result": "Câștigător",
+        "place": 1,
+        "placeTo": null,
+        "points": 500
+      }
+    ]
   },
   "history": [
     {
@@ -249,14 +400,21 @@
       "fipPoints": 60,
       "rptRank": 1,
       "rptPoints": 6800
+    },
+    {
+      "date": "2026-12-21",
+      "fipRank": 474,
+      "fipPoints": 60,
+      "rptRank": 1,
+      "rptPoints": 7400
     }
   ],
-  "updatedAt": "2026-12-20T10:38:49.193Z",
+  "updatedAt": "2026-12-21T09:53:06.568Z",
   "fip": {
     "url": "https://www.padelfip.com/player/horia-vladimir-nedelcu/",
-    "rankDate": "2026-12-14",
-    "rank": 477,
-    "move": 0,
+    "rankDate": "2026-12-21",
+    "rank": 474,
+    "move": 3,
     "points": 60,
     "season": {
       "year": 2026,
@@ -814,9 +972,14 @@
         "date": "2026-12-14",
         "rank": 477,
         "points": 60
+      },
+      {
+        "date": "2026-12-21",
+        "rank": 474,
+        "points": 60
       }
     ],
-    "bestRankEver": 475
+    "bestRankEver": 474
   },
   "podium": {
     "division": "Masculin 1",
@@ -827,8 +990,8 @@
         "name": "Nedelcu Horia",
         "country": "RO",
         "club": "Magic Smash Club",
-        "tournaments": 11,
-        "points": 6800,
+        "tournaments": 12,
+        "points": 7400,
         "isHoria": true
       },
       {
@@ -836,8 +999,8 @@
         "name": "Mocanu Denis",
         "country": "RO",
         "club": "SMASH Sports Center",
-        "tournaments": 10,
-        "points": 4940,
+        "tournaments": 11,
+        "points": 5540,
         "isHoria": false
       },
       {
@@ -845,13 +1008,10 @@
         "name": "Mihnea Zaharia",
         "country": "RO",
         "club": "ONYX Padel Club",
-        "tournaments": 9,
-        "points": 4698,
+        "tournaments": 10,
+        "points": 4998,
         "isHoria": false
       }
     ]
-  },
-  "lastErrors": [
-    "page.waitForFunction: Timeout 30000ms exceeded."
-  ]
+  }
 }

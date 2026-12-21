@@ -2,7 +2,9 @@ name: Actualizează statisticile
 
 on:
   schedule:
-    - cron: '0 5 * * *'   # zilnic la 05:00 UTC (07:00–08:00 ora României)
+    # la 3 ore: GitHub pornește rulările programate cu ore întârziere, iar în zilele de turneu datele se schimbă des.
+    # Dacă nu e nimic nou, robotul nu face commit.
+    - cron: '17 */3 * * *'
   workflow_dispatch: {}   # buton „Run workflow” pentru rulare manuală
 
 permissions:
@@ -39,6 +41,7 @@ jobs:
             echo "Nimic nou."
           else
             git commit -m "Statistici actualizate $(date -u +%Y-%m-%d)"
+            git pull --rebase
             git push
             # Bing & co. află imediat că paginile s-au schimbat (Google citește sitemap-ul singur)
             node scripts/indexnow.mjs || echo "IndexNow a eșuat, nu blochează nimic."

@@ -99,8 +99,15 @@
     // titlul din tab: HTML-ul static îl are deja corect; îl schimbăm doar când pagina e în altă limbă
     if (DATA || lang !== STATIC_LANG) document.title = t(!DATA || DATA.rpt?.rank === 1 ? 'meta.title' : 'meta.titleAlt');
     if (!DATA) return;
-    const { rpt, fip } = DATA;
+    $('#updated').textContent = `${t('updated')} ${date(DATA.updatedAt.slice(0, 10), { day: 'numeric', month: 'long', year: 'numeric' })}`;
+    renderRpt();
+    renderFip();
+    renderResults();
+  }
 
+  // cifrele mari și cardul Romania Padel Tour (se reface singur când vin rezultate noi, fără restul paginii)
+  function renderRpt() {
+    const { rpt, fip } = DATA;
     const kv = { rptRank: rpt?.rank, winRate: rpt?.winRate, titles: rpt?.titles?.gold, fipRank: fip?.rank };
     document.querySelectorAll('[data-k]').forEach((el) => {
       const v = kv[el.dataset.k];
@@ -108,7 +115,6 @@
       el.dataset.value = v;
       if (counted.has(el) || REDUCE) countTo(el, v);
     });
-    $('#updated').textContent = `${t('updated')} ${date(DATA.updatedAt.slice(0, 10), { day: 'numeric', month: 'long', year: 'numeric' })}`;
 
     if (rpt) {
       $('#rpt-rank').textContent = `#${rpt.rank}`;
@@ -136,7 +142,10 @@
           .join('');
       }
     }
+  }
 
+  function renderFip() {
+    const { fip } = DATA;
     if (fip) {
       $('#fip-rank').textContent = `#${n(fip.rank)}`;
       const mv = $('#fip-move');
@@ -151,8 +160,19 @@
       if (fip.partner?.name) $('#fact-partner').textContent = fip.partner.name;
       drawChart(fip.rankHistory || []);
     }
+  }
 
-    renderResults();
+  // Forma, victoriile și seturile vin și de la /api/turnee, la un minut după ce organizatorul pune rezultatul;
+  // stats.json le are abia de la următoarea rulare a robotului. Le folosim pe cele mai noi.
+  function freshRpt() {
+    const s = TOUR.stats;
+    if (!DATA?.rpt || !s?.at || !(Date.parse(s.at) > Date.parse(DATA.updatedAt)) || !s.form?.sequence?.length || s.wins == null || s.losses == null) return false;
+    const { wins, losses, winRate, sets, form } = s;
+    const { rpt } = DATA;
+    // nimic nou: nu refacem bulinele (și nu închidem tooltipul deschis)
+    if (JSON.stringify([wins, losses, form]) === JSON.stringify([rpt.wins, rpt.losses, rpt.form])) return false;
+    Object.assign(rpt, { wins, losses, form, winRate: winRate ?? rpt.winRate, sets: sets || rpt.sets });
+    return true;
   }
 
   // ---------- forma recentă: tooltip cu detaliile meciului ----------
@@ -403,9 +423,9 @@
   }
 
   // ---------- următorul turneu, sub fiecare clasament (Romania Padel Tour și FIP) ----------
-  // Vine de la /api/turnee. Cât un turneu e în desfășurare, îl reîncărcăm la un minut, doar cu pagina vizibilă.
-  // Dacă o sursă nu a răspuns, cheia ei lipsește din răspuns și păstrăm ce aveam; null = niciun turneu în vedere.
-  const TOUR = { rpt: undefined, fip: undefined, at: null }; // undefined = încă nu știm (sau sursa n-a răspuns)
+  // Vine de la /api/turnee. Cât un turneu e în desfășurare, îl reîncărcăm la un minut (altfel la 5), doar cu pagina vizibilă.
+  // Dacă o sursă nu a răspuns, cheia ei lipsește din răspuns: păstrăm ce aveam și mai încercăm peste câteva secunde.
+  const TOUR = { rpt: undefined, fip: undefined, stats: null, at: null }; // undefined = încă nu știm; null = niciun turneu în vedere
   const TZ = 'Europe/Bucharest';
   const okUrl = (u) => (typeof u === 'string' && /^https:\/\/[^\s"'<>`]+$/.test(u) ? u : null);
   const host = (u) => { try { return new URL(u).hostname.replace(/^(?:www|m)\./, ''); } catch { return ''; } };
@@ -504,8 +524,9 @@
       url && `<a class="source" href="${esc(url)}" target="_blank" rel="noopener">${esc(t(fip ? 'nt.page' : 'nt.draw'))}</a>`,
     ].filter(Boolean).join('');
     const later = !fip && Array.isArray(d.later) ? d.later.filter((l) => l?.name && isDay(l.start)) : [];
-    const at = live && TOUR.at && !Number.isNaN(Date.parse(TOUR.at))
-      ? new Intl.DateTimeFormat(loc(), { timeZone: TZ, hour: '2-digit', minute: '2-digit' }).format(new Date(TOUR.at)) : null;
+    const got = d.at || TOUR.at; // d.at: ora datelor, dacă sursa n-a răspuns acum și arătăm ce știam
+    const at = live && got && !Number.isNaN(Date.parse(got))
+      ? new Intl.DateTimeFormat(loc(), { timeZone: TZ, hour: '2-digit', minute: '2-digit' }).format(new Date(got)) : null;
     return `<header class="next__head">${live
       ? `<span class="next__pill"><i aria-hidden="true"></i>${esc(t('nt.live'))}</span>`
       : `<span class="next__kicker">${esc(t(d.phase === 'done' ? 'nt.done' : 'nt.next'))}</span>`}
@@ -535,25 +556,47 @@
         : none ? `<header class="next__head"><span class="next__kicker">${esc(t('nt.next'))}</span></header><p class="next__empty">${esc(t('nt.none'))}</p>` : '';
     });
   }
-  let tourTimer = null;
+  let tourTimer = null, tourFails = 0, tourAt = 0, tourBusy = false;
+  const TOUR_RETRY = [4, 10, 20, 40]; // secunde între încercări când ceva n-a răspuns, apoi la un minut
   const tourLive = () => TOUR.rpt?.phase === 'live' || TOUR.fip?.phase === 'live';
+  const nextTour = () => {
+    clearTimeout(tourTimer);
+    if (document.hidden) return;
+    tourTimer = setTimeout(loadTour, 1000 * (TOUR_RETRY[tourFails - 1] || (tourFails || tourLive() ? 60 : 300)));
+  };
   function loadTour() {
     clearTimeout(tourTimer);
-    fetch('/api/turnee')
+    if (tourBusy) return;
+    tourBusy = true;
+    let ok = false;
+    fetch('/api/turnee', { signal: AbortSignal.timeout?.(20000) }) // peste maxDuration-ul funcției nu mai vine nimic
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (!d || typeof d !== 'object') return;
+        ok = 'rpt' in d && 'fip' in d;
         ['rpt', 'fip'].forEach((k) => { if (k in d) TOUR[k] = d[k] && typeof d[k] === 'object' ? d[k] : null; });
+        if (d.stats && typeof d.stats === 'object') TOUR.stats = { ...sanitize(d.stats, ''), at: typeof d.stats.at === 'string' ? d.stats.at : null };
         TOUR.at = typeof d.at === 'string' ? d.at : null;
         renderNext();
+        if (freshRpt()) renderRpt();
       })
       .catch(() => {})
-      .finally(() => { if (tourLive() && !document.hidden) tourTimer = setTimeout(loadTour, 60000); });
+      .finally(() => {
+        tourBusy = false;
+        tourFails = ok ? 0 : tourFails + 1;
+        if (ok) tourAt = Date.now();
+        nextTour();
+      });
   }
-  document.addEventListener('visibilitychange', () => {
+  // la întoarcerea în pagină (altă filă, telefonul deblocat, butonul „înapoi”) luăm din nou datele, dacă au peste un minut
+  const backToTour = () => {
     if (document.hidden) clearTimeout(tourTimer);
-    else if (tourLive()) loadTour();
-  });
+    else if (Date.now() - tourAt > 60000) loadTour();
+    else nextTour();
+  };
+  document.addEventListener('visibilitychange', backToTour);
+  addEventListener('pageshow', (e) => { if (e.persisted) backToTour(); });
+  addEventListener('online', backToTour);
 
   // ---------- reels (copertă locală; embed-ul Instagram se încarcă abia la click) ----------
   const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5Z"/></svg>';
@@ -872,6 +915,7 @@
       if (!d || typeof d !== 'object') return;
       DATA = sanitize(d, '');
       if (!DATA.updatedAt) DATA.updatedAt = new Date().toISOString();
+      freshRpt(); // dacă /api/turnee a răspuns deja
       render();
       // dacă tile-urile erau deja vizibile când au sosit datele, pornim numărătoarea acum
       const k = $('#kpis');

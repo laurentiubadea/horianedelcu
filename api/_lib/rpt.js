@@ -11,15 +11,26 @@ const KEEP_DONE_DAYS = 2; // un turneu încheiat rămâne afișat (cu rezultatul
 
 export const hasRpt = () => Boolean(process.env.PADELTOUR_KEY);
 
+// O cerere eșuată (rețea, timp depășit, 429, 5xx) se reia o dată. Timpii sunt scurți ca să încapă totul
+// în maxDuration (vercel.json): două etape de cereri, fiecare cel mult ~7,3 secunde.
 async function q(path) {
   const key = process.env.PADELTOUR_KEY;
-  const r = await fetch(`${BASE}/${path}`, {
-    headers: { apikey: key, Authorization: `Bearer ${key}`, Accept: 'application/json' },
-    signal: AbortSignal.timeout(7000),
-  });
-  if (!r.ok) throw new Error(`padeltour ${r.status}`);
-  return r.json();
+  for (let left = 1; ; left--) {
+    try {
+      const r = await fetch(`${BASE}/${path}`, {
+        headers: { apikey: key, Authorization: `Bearer ${key}`, Accept: 'application/json' },
+        signal: AbortSignal.timeout(3500),
+      });
+      if (!r.ok) throw Object.assign(new Error(`padeltour ${r.status}`), { final: r.status < 500 && r.status !== 429 });
+      return await r.json();
+    } catch (e) {
+      if (!left || e.final) throw e;
+      await new Promise((ok) => setTimeout(ok, 300));
+    }
+  }
 }
+// datele de decor (capul de serie, numărul de perechi): dacă lipsesc, blocul apare fără ele
+const extra = (path) => q(path).catch((e) => { console.error('rpt extra', e.message); return []; });
 
 const addDays = (iso, d) => new Date(Date.parse(`${iso}T12:00:00Z`) + d * 86400000).toISOString().slice(0, 10);
 const tidy = (s) => (s == null ? null : String(s).replace(/\s+/g, ' ').trim() || null);
@@ -59,8 +70,8 @@ async function division(entry, t) {
   const [matches, groups, entries, frozen] = await Promise.all([
     q(`matches?category_id=eq.${cat.id}&select=${MATCH_SEL}&order=scheduled_at.asc.nullslast,match_number.asc&limit=200`),
     q(`group_entries?entry_id=eq.${entry.id}&select=played,won,lost,group:tournament_groups!group_id(id,name)`),
-    q(`tournament_entries?category_id=eq.${cat.id}&status=eq.confirmed&select=id,player1_id,player2_id&limit=200`),
-    q(`tournament_frozen_points?tournament_id=eq.${t.id}&category_id=eq.${cat.id}&select=player_id,points&limit=1000`),
+    extra(`tournament_entries?category_id=eq.${cat.id}&status=eq.confirmed&select=id,player1_id,player2_id&limit=200`),
+    extra(`tournament_frozen_points?tournament_id=eq.${t.id}&category_id=eq.${cat.id}&select=player_id,points&limit=1000`),
   ]);
   const me = entry.id;
   const partner = entry.player1_id === PLAYER ? entry.p2?.full_name : entry.p1?.full_name;
@@ -140,31 +151,79 @@ async function division(entry, t) {
   };
 }
 
-// test: { today: 'AAAA-LL-ZZ', only: idTurneu } simulează altă zi / alt turneu
-export async function rptNext(test = {}) {
+// înscrierile confirmate ale lui Horia, cu turneul și divizia fiecăreia
+export function rptEntries() {
   const sel = [
     'id,status,player1_id,player2_id,created_at',
     'category:tournament_categories!category_id(id,name,format)',
     'tournament:tournaments!tournament_id(id,name,slug,start_date,end_date,status,location,circuit,ranking_points_pool,club:clubs!club_id(slug,name,city))',
     TEAM,
   ].join(',');
-  const rows = await q(`tournament_entries?or=(player1_id.eq.${PLAYER},player2_id.eq.${PLAYER})&status=eq.confirmed&select=${sel}&order=created_at.desc&limit=40`);
+  return q(`tournament_entries?or=(player1_id.eq.${PLAYER},player2_id.eq.${PLAYER})&status=eq.confirmed&select=${sel}&order=created_at.desc&limit=500`);
+}
+
+// Forma (ultimele 10 meciuri), victoriile, înfrângerile și seturile, calculate din meciuri la fel ca pe profilul
+// lui de pe padeltour.ro: fără W.O. Robotul le scrie și el în stats.json, dar abia la următoarea rulare;
+// de aici ajung pe site la un minut după ce organizatorul pune rezultatul.
+export async function rptStats(rows) {
+  if (!rows.length) return null;
+  const mine = new Map(rows.map((e) => [e.id, e]));
+  const ids = [...mine.keys()].join(',');
+  const ms = await q(`matches?or=(team1_entry_id.in.(${ids}),team2_entry_id.in.(${ids}))&status=eq.completed&select=${MATCH_SEL}&limit=2000`);
+  const STAGE = { group: 0, knockout: 1 };
+  const list = ms.filter((m) => m.winner_entry_id && !m.walkover).map((m) => {
+    const one = mine.has(m.team1_entry_id);
+    const e = mine.get(one ? m.team1_entry_id : m.team2_entry_id);
+    const day = m.scheduled_at ? dayOf(new Date(m.scheduled_at)) : e.tournament?.start_date || '';
+    return {
+      win: m.winner_entry_id === e.id,
+      // fără punctele din tiebreak, ca în stats.json
+      score: score(one ? m.score_team1 : m.score_team2, one ? m.score_team2 : m.score_team1)?.replace(/\(\d+\)/g, '') || null,
+      vs: names(one ? m.team2 : m.team1) || null,
+      tournament: tidy(e.tournament?.name),
+      date: day || null,
+      // ordinea: ziua, ora; la aceeași oră (sau fără oră) grupa, apoi tabloul pe runde
+      _k: [day, m.scheduled_at || '', STAGE[m.match_context] ?? 2, String(m.round_number || 0).padStart(3, '0'), String(m.match_number || 0).padStart(4, '0')].join('|'),
+    };
+  }).sort((a, b) => (a._k < b._k ? -1 : a._k > b._k ? 1 : 0)).map(({ _k, ...m }) => m);
+  if (!list.length) return null;
+  const wins = list.filter((m) => m.win).length;
+  let won = 0, lost = 0;
+  for (const m of list) for (const s of (m.score || '').split(' ')) {
+    const [a, b] = s.split('-').map(Number);
+    if (a > b) won++; else if (b > a) lost++;
+  }
+  const last = list.slice(-10);
+  const lastWins = last.filter((m) => m.win).length;
+  return {
+    wins,
+    losses: list.length - wins,
+    winRate: Math.round((100 * wins) / list.length),
+    sets: won + lost ? { rate: Math.round((100 * won) / (won + lost)), won, lost } : null,
+    form: { won: lastWins, lost: last.length - lastWins, sequence: last.map((m) => (m.win ? 'W' : 'L')), matches: last },
+  };
+}
+
+// În ce fază e turneul, după zilele lui (o folosește și tour.js, când reia ultimul răspuns bun)
+export const phaseOf = (t, today) => (t.end < today || t.status === 'completed' ? 'done' : t.start <= today ? 'live' : 'upcoming');
+export const tooOld = (end, today) => end < addDays(today, -KEEP_DONE_DAYS);
+
+// rows: ce întoarce rptEntries(); test: { today: 'AAAA-LL-ZZ', only: idTurneu } simulează altă zi / alt turneu
+export async function rptNext(rows, test = {}) {
   const today = test.today || dayOf();
-  const from = addDays(today, -KEEP_DONE_DAYS);
 
   // turneele lui care nu s-au încheiat (sau s-au încheiat de cel mult 2 zile), cu toate diviziile la care joacă
   const byT = new Map();
   for (const e of rows) {
     const t = e.tournament;
-    if (!t || !t.start_date || !t.end_date || t.end_date < from || t.status === 'cancelled') continue;
+    if (!t || !t.start_date || !t.end_date || tooOld(t.end_date, today) || t.status === 'cancelled') continue;
     if (test.only && t.id !== test.only) continue;
     if (!byT.has(t.id)) byT.set(t.id, { t, entries: [] });
     byT.get(t.id).entries.push(e);
   }
   const list = [...byT.values()].map((x) => {
     const { t } = x;
-    const phase = t.end_date < today || t.status === 'completed' ? 'done' : t.start_date <= today ? 'live' : 'upcoming';
-    return { ...x, phase };
+    return { ...x, phase: phaseOf({ start: t.start_date, end: t.end_date, status: t.status }, today) };
   }).sort((a, b) => a.t.start_date.localeCompare(b.t.start_date));
 
   // prioritate: turneul în desfășurare, apoi cel abia încheiat (cu rezultatul), apoi următorul
