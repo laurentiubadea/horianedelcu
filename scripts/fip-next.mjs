@@ -1,5 +1,5 @@
 // Găsește următorul turneu FIP al lui Horia și îl scrie în public/data/fip-next.json.
-// Rulat de GitHub Actions de câteva ori pe zi (.github/workflows/fip-next.yml).
+// Rulat zilnic de robotul de pe PC (scripts/robot-pc.mjs) și, când padelfip.com îl lasă, de GitHub Actions (fip-next.yml).
 //
 // Cum: ia turneele CUPRA FIP Tour din calendar (de ieri până peste 60 de zile) și caută numele lui în lista de
 // înscriși a fiecăruia (tabul „Player List” de pe padelfip.com). Aproape de turneu, când lista rămâne doar PDF,
@@ -43,11 +43,20 @@ const ctx = await browser.newContext({
   userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36',
   locale: 'en-GB',
 });
+// padelfip.com are limită de cereri (Cloudflare, eroarea 1015: blochează adresa câteva minute). Nu descărcăm ce nu citim,
+// facem pauză între turnee și, dacă ne refuză, ne oprim pe loc în loc să insistăm.
+await ctx.route('**/*', (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) ? r.abort() : r.continue()));
+const PAUSE = 3000;
 const page = await ctx.newPage();
+async function open(url) {
+  const r = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  if (r?.status() === 429) throw new Error('BLOCAT: prea multe cereri către padelfip.com (429)');
+  return r?.status();
+}
 
 async function calendar(year) {
-  await page.goto(`https://www.padelfip.com/calendar-cupra-fip-tour/?events-year=${year}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
-  await page.waitForSelector('article a[href*="/events/"]', { timeout: 30000 });
+  const status = await open(`https://www.padelfip.com/calendar-cupra-fip-tour/?events-year=${year}`);
+  await page.waitForSelector('article a[href*="/events/"]', { timeout: 30000 }).catch((e) => { throw new Error(`HTTP ${status}, ${e.message.split('\n')[0]}`); });
   return page.evaluate(() => [...document.querySelectorAll('article')].map((a) => ({
     url: a.querySelector('a[href*="/events/"]')?.href || null,
     cls: a.className,
@@ -73,7 +82,7 @@ function parseCard(c) {
 
 // Pagina turneului: date, cod widget de scor, și dacă Horia e înscris (lista HTML sau, aproape de turneu, tablourile)
 async function inspect(ev, { lookInDraws }) {
-  await page.goto(ev.url, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await open(ev.url);
   await page.waitForFunction(() => typeof window.padelfip_ajax !== 'undefined', null, { timeout: 30000 });
   return page.evaluate(async ({ slug, lookInDraws }) => {
     const ME = /nedelcu/i;
@@ -95,6 +104,7 @@ async function inspect(ev, { lookInDraws }) {
     });
     const call = async (data) => {
       const r = await fetch(window.padelfip_ajax.ajax_url, { method: 'POST', body: new URLSearchParams({ ...data, security: nonce }) });
+      if (r.status === 429) throw new Error('BLOCAT: prea multe cereri către padelfip.com (429)');
       const t = await r.text();
       try { const j = JSON.parse(t); return j?.data?.html ?? j?.html ?? ''; } catch { return ''; }
     };
@@ -149,11 +159,13 @@ try {
   }
   console.log(`Turnee de verificat: ${candidates.length}${manual ? ' (primul, setat din admin)' : ''}`);
 
+  let inRow = 0; // erori la rând
   for (const ev of candidates) {
-    scanned++;
+    if (scanned++) await page.waitForTimeout(PAUSE);
     try {
       const r = await inspect(ev, { lookInDraws: ev.manual || ev.start <= addDays(today, DRAW_DAYS) });
       console.log(`  ${ev.start || '?'} ${ev.name || ev.url}: ${r.found || 'nu'} (${r.pairs} perechi în listă)${r.msl ? ` · ${r.msl}` : ''}`);
+      inRow = 0;
       if (!r.found && !ev.manual) continue;
       if (!r.msl) {
         // widgetul de scor e uneori pus în pagină după încărcare
@@ -180,6 +192,7 @@ try {
     } catch (e) {
       failures++;
       console.log(`  ${ev.name || ev.url}: eroare (${e.message.split('\n')[0]})`);
+      if (/BLOCAT/.test(e.message) || ++inRow === 3) { console.log('Mă opresc aici, încerc la rularea următoare.'); break; }
     }
   }
 } catch (e) {

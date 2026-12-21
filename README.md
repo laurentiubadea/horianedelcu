@@ -1,10 +1,10 @@
 # horianedelcu: site de prezentare
 
-Un site static (HTML, CSS și JS, fără framework) găzduit pe Vercel. Statisticile se actualizează singure în fiecare dimineață.
+Un site static (HTML, CSS și JS, fără framework) găzduit pe Vercel. Statisticile se actualizează singure, de mai multe ori pe zi.
 
 ## Cum funcționează
 
-1. GitHub Actions ([.github/workflows/update-stats.yml](.github/workflows/update-stats.yml)) rulează la 3 ore (GitHub pornește rulările programate cu întârziere, uneori de câteva ore). Dacă sursele nu spun nimic nou față de rularea anterioară din aceeași zi, nu face commit.
+1. GitHub Actions ([.github/workflows/update-stats.yml](.github/workflows/update-stats.yml)) rulează la 3 ore (GitHub pornește rulările programate cu întârziere, uneori de câteva ore). Dacă sursele nu spun nimic nou față de rularea anterioară din aceeași zi, nu face commit. De pe GitHub, padelfip.com nu se deschide din decembrie 2026, așa că partea de FIP o aduce [robotul de pe PC](#robotul-de-pe-pc).
 2. Scriptul [scripts/update-stats.mjs](scripts/update-stats.mjs) deschide cu Playwright paginile publice:
    - FIP: https://www.padelfip.com/player/horia-vladimir-nedelcu/ (rang, puncte, cel mai bun loc, turneele punctate, istoricul săptămânal al clasamentului);
    - Romania Padel Tour: https://www.padeltour.ro/horia (loc, puncte, victorii și înfrângeri, win rate, seturi, titluri, forma recentă, istoricul turneelor);
@@ -164,11 +164,35 @@ Sub fiecare clasament din #statistici apare următorul turneu al lui Horia. Cât
 Tot de aici vin, la zi, forma (ultimele 10 meciuri), victoriile și înfrângerile și seturile din cardul Romania Padel Tour. Sunt calculate din meciuri ca pe padeltour.ro, fără W.O. Punctele, locul, titlurile și lista de turnee vin de la robot.
 
 - **Romania Padel Tour** ([api/_lib/rpt.js](api/_lib/rpt.js)): datele vin din baza de date publică a padeltour.ro (Supabase), aceeași pe care o citește site-ul lor în browser, cu cheia lor „publishable”, ținută în `PADELTOUR_KEY`. Dacă o schimbă, noua cheie e în codul paginilor padeltour.ro (`sb_publishable_…`). Fără cheie, blocul nu apare.
-- **FIP**: turneul îl găsește robotul [scripts/fip-next.mjs](scripts/fip-next.mjs), rulat de 3 ori pe zi de [.github/workflows/fip-next.yml](.github/workflows/fip-next.yml). Ia turneele CUPRA FIP Tour din următoarele 60 de zile și caută numele lui Horia în lista de înscriși (aproape de turneu și în tablouri). Rezultatul ajunge în `public/data/fip-next.json`. Tot de pe pagina turneului ia codul widgetului oficial de scor (matchscorerlive.com), din care [api/_lib/fiplive.js](api/_lib/fiplive.js) citește meciurile live. FIP publică listele de înscriși cu aproximativ două săptămâni înainte, iar tablourile cu câteva zile înainte.
+- **FIP**: turneul îl găsește [scripts/fip-next.mjs](scripts/fip-next.mjs), rulat zilnic de [robotul de pe PC](#robotul-de-pe-pc). Îl pornește de 3 ori pe zi și [.github/workflows/fip-next.yml](.github/workflows/fip-next.yml), dar de acolo padelfip.com nu răspunde acum; când nu poate citi, nu strică nimic. Ia turneele CUPRA FIP Tour din următoarele 60 de zile și caută numele lui Horia în lista de înscriși (aproape de turneu și în tablouri). Rezultatul ajunge în `public/data/fip-next.json`. Tot de pe pagina turneului ia codul widgetului oficial de scor (matchscorerlive.com), din care [api/_lib/fiplive.js](api/_lib/fiplive.js) citește meciurile live. FIP publică listele de înscriși cu aproximativ două săptămâni înainte, iar tablourile cu câteva zile înainte.
 - [api/turnee.js](api/turnee.js) adună totul. Răspunsul stă în CDN-ul Vercel un minut cât e un turneu live (sau începe azi ori mâine) și 5 minute în rest, deci sursele sunt întrebate cel mult o dată pe minut, oricâți vizitatori ar fi. Dacă o sursă nu răspunde, cererea se reia o dată, apoi se folosește ultimul răspuns bun (Redis, `tour:last`, 3 zile), cu ora lui. Pagina reîncearcă și ea după 4, 10, 20 și 40 de secunde.
 - **Din admin** (tabul **Turnee**): linkul transmisiunii live (orice link https: YouTube, Facebook, site-ul clubului etc.), care apare ca buton „Urmărește live” cu domeniul alături, și, dacă robotul nu găsește turneul FIP, linkul paginii lui de pe padelfip.com (plus partenerul). Se salvează în Redis (`tour:cfg`).
 
 Test local: `node scripts/fip-next.mjs` (cu `FIP_URL=<link turneu>`, `TODAY=AAAA-LL-ZZ` și `FIP_OUT=<fișier>` pentru simulări).
+
+## Robotul de pe PC
+
+De pe GitHub, padelfip.com nu se deschide (toate rulările din 9 decembrie 2026 încoace au eșuat la FIP), dar de pe un PC obișnuit da. De aceea [scripts/robot-pc.mjs](scripts/robot-pc.mjs) rulează zilnic pe PC-ul lui Laurențiu, prin Task Scheduler (sarcina **Horia - robot FIP**, la 12:00): citește locul FIP, Padel Tour și următorul turneu FIP, apoi publică doar dacă s-a schimbat ceva.
+
+- Dacă PC-ul e oprit la 12:00, rulează după ce e pornit și utilizatorul e conectat. Merge și pe baterie, fără nicio fereastră.
+- Lucrează în propria copie de cod, `%LOCALAPPDATA%\HoriaRobot\site`, pe care o aduce la zi la fiecare rulare. **Nu modifica nimic acolo**: se șterge.
+- Jurnalul e în `%LOCALAPPDATA%\HoriaRobot\robot.log`.
+- padelfip.com blochează câteva minute adresa care cere prea mult (eroarea 1015). Robotul face pauze și se oprește singur; nu porni mai multe rulări deodată.
+- Rulare manuală: `Start-ScheduledTask 'Horia - robot FIP'`. Oprire definitivă: `Unregister-ScheduledTask 'Horia - robot FIP'`, apoi se șterge folderul.
+
+Instalare pe alt PC (Windows, cu Git și Node, conectat o dată la GitHub), din PowerShell:
+
+```powershell
+$dir = "$env:LOCALAPPDATA\HoriaRobot"; New-Item -ItemType Directory -Force $dir | Out-Null
+git clone --depth 1 https://github.com/laurentiubadea/horianedelcu.git "$dir\site"
+New-Item -ItemType File "$dir\site\.git\robot-pc" | Out-Null
+git -C "$dir\site" config robot.email "<adresa noreply de GitHub>"
+$node = (Get-Command node).Source
+$a = New-ScheduledTaskAction -Execute "$env:WINDIR\System32\conhost.exe" -Argument "--headless `"$node`" `"$dir\site\scripts\robot-pc.mjs`"" -WorkingDirectory "$dir\site"
+$t = New-ScheduledTaskTrigger -Daily -At 12:00
+$s = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -RunOnlyIfNetworkAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Hours 1)
+Register-ScheduledTask -TaskName 'Horia - robot FIP' -Action $a -Trigger $t -Settings $s -Description 'Actualizeaza zilnic datele FIP pe horianedelcu.com'
+```
 
 ## Publicare și domeniu
 

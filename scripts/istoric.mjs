@@ -152,7 +152,8 @@ const MAIN = (d) => /^masculin/i.test(d || '');
 const titleStreak = (ts, div) => streak(ts.filter((t) => t.circuit === 'RPT' && t.divizie === div).sort((a, b) => a.data.localeCompare(b.data)), (t) => String(t.loc) === '1');
 
 // ---------- 3. rândul zilei ----------
-// Dacă o sursă a picat azi, coloanele ei rămân goale (nu repetăm valoarea de ieri ca și cum ar fi nouă).
+// Dacă o sursă a picat azi, coloanele ei rămân goale (nu repetăm valoarea de ieri ca și cum ar fi nouă),
+// afară de cazul în care altă rulare de azi a citit-o deja: atunci păstrăm ce a scris ea.
 export async function logDay(stats, failed = {}, day = new Date().toISOString().slice(0, 10)) {
   const f = failed.fip ? {} : stats.fip || {};
   const r = failed.rpt ? {} : stats.rpt || {};
@@ -167,8 +168,13 @@ export async function logDay(stats, failed = {}, day = new Date().toISOString().
     serie_meciuri: ms.length ? streak(ms, (m) => m.rezultat === 'V').cur.n : '',
     serie_titluri: r.mainDivision && ts.length ? titleStreak(ts, r.mainDivision).cur.n : '',
   };
+  const all = await readCsv(FILES.zile);
+  const before = all.find((x) => x.data === day);
+  for (const c of before ? COLS.zile : []) {
+    if ((failed.fip && c.startsWith('fip_')) || (failed.rpt && (c.startsWith('rpt_') || c === 'serie_titluri'))) row[c] = before[c];
+  }
   if (['fip_loc', 'rpt_loc', 'rpt_puncte', 'fip_puncte'].every((c) => row[c] == null || row[c] === '')) return false;
-  const rows = (await readCsv(FILES.zile)).filter((x) => x.data !== day);
+  const rows = all.filter((x) => x.data !== day);
   rows.push(row);
   await writeCsv(FILES.zile, COLS.zile, rows.sort((a, b) => a.data.localeCompare(b.data)));
   return true;

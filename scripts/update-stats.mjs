@@ -60,8 +60,8 @@ function parseMatch(title) {
 // mode 'visible' = textul afișat (innerText); mode 'raw' = tot textul din HTML, cu
 // tab-urile ascunse incluse și fără transformările CSS (majuscule etc.)
 async function getText(page, url, waitFor, mode = 'visible') {
-  await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
-  if (waitFor) await page.waitForFunction(waitFor, null, { timeout: 30000 });
+  const r = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  if (waitFor) await page.waitForFunction(waitFor, null, { timeout: r?.status() === 429 ? 1 : 30000 }).catch((e) => { throw new Error(`HTTP ${r?.status()}, ${e.message.split('\n')[0]}`); });
   await page.waitForTimeout(1500);
   if (mode === 'visible') return page.evaluate(() => document.body.innerText);
   return page.evaluate(() => {
@@ -369,7 +369,7 @@ try {
   }
 } catch (e) {
   failed.fip = true;
-  errors.push(e.message);
+  errors.push(`FIP indisponibil: ${e.message}`);
 }
 try {
   await getText(page, SOURCES.rpt, () => /VICTORII/i.test(document.body.innerText) && /Tendință ultimele/i.test(document.body.innerText));
@@ -404,7 +404,7 @@ try {
   }
 } catch (e) {
   failed.rpt = true;
-  errors.push(e.message);
+  errors.push(`Padel Tour indisponibil: ${e.message}`);
 }
 try {
   out.podium = await getPodium(page);
@@ -425,7 +425,11 @@ const today = new Date().toISOString().slice(0, 10);
 // Robotul rulează de mai multe ori pe zi, ca rezultatele să ajungă repede pe site. Dacă azi a mai scris o dată
 // și sursele spun același lucru, nu atinge nimic: fără commit și fără deploy degeaba.
 const same = (o) => JSON.stringify({ ...o, updatedAt: 0, lastErrors: 0, history: 0 });
-if (old.updatedAt?.slice(0, 10) === today && same(old) === same(out)) {
+// Excepție: dacă rularea dinainte nu a putut citi o sursă (GitHub nu ajunge la FIP) și acum a mers, scriem, ca să
+// intre în arhivă cifrele citite chiar azi.
+const had = (src) => (old.lastErrors || []).some((e) => e.startsWith(`${src} indisponibil`));
+const recovered = (had('FIP') && !failed.fip) || (had('Padel Tour') && !failed.rpt);
+if (old.updatedAt?.slice(0, 10) === today && !recovered && same(old) === same(out)) {
   console.log('Nimic nou față de rularea anterioară de azi.', errors.length ? `Avertismente: ${errors.join(' | ')}` : '');
   process.exit(failed.fip && failed.rpt ? 1 : 0);
 }
