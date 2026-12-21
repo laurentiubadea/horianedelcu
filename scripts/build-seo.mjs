@@ -128,6 +128,7 @@ export async function buildSeo() {
         { '@type': 'Organization', name: 'AR-X Padel', url: 'https://ar-x.ro' },
         { '@type': 'Organization', name: 'MyPadel', url: 'https://mypadel.ro' },
         { '@type': 'Organization', name: 'Afterglass', url: 'https://afterglasspadel.com' },
+        { '@type': 'Organization', name: 'Optimum Performance', url: 'https://optimumperformance.ro' },
       ],
       sameAs: [`https://www.instagram.com/${cfg.instagram || 'horia.padel'}/`, PROFILES.fip, PROFILES.rpt],
       makesOffer: {
@@ -398,7 +399,7 @@ Sitemap: ${SITE}/sitemap.xml
     `Club: Magic Smash Club, Bucharest, where he trains and gives padel lessons (${LP.en}).`,
     'Coaching: Padel MBA certified padel coach.',
     'Racket: AR-X Apex PRO by H. Nedelcu, co-developed with AR-X (https://ar-x.ro/products/ar-x-apex-by-h-nedelcu).',
-    'Partners: Magic Smash Club (club), MyPadel (competition gear), AR-X (rackets), Afterglass (padel lifestyle clothing).',
+    'Partners: Magic Smash Club (club), Optimum Performance (physiotherapy and recovery), MyPadel (competition gear), AR-X (rackets), Afterglass (padel lifestyle clothing).',
     `Partnerships for the 2027 season: contact form at ${URLS.en}#contact${cfg.email ? `, email ${cfg.email}` : ''}, Instagram @${cfg.instagram || 'horia.padel'}.`,
   ].filter(Boolean);
   await writeFile(P('llms.txt'), `# Horia Nedelcu

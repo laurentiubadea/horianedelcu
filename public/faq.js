@@ -113,8 +113,8 @@
       ? 'At Magic Smash Club in Bucharest, where he trains and teaches padel as a Padel MBA certified coach. To book a lesson, use the “Train with Horia” form on this site: pick a free slot from his schedule, or tell us your level, the format (one-to-one, two players or a group) and when you are free, and the team gets back to you on WhatsApp or by phone.'
       : 'La Magic Smash Club din București, unde se antrenează și ține lecții de padel, ca antrenor certificat Padel MBA. Pentru o lecție, folosește formularul „Antrenează-te cu Horia” de pe acest site: alegi o oră liberă din programul lui sau ne spui nivelul, formatul (individual, în doi sau în grup) și când poți, iar echipa lui revine pe WhatsApp sau la telefon.');
     add(en ? 'Who are Horia Nedelcu’s partners?' : 'Cine sunt partenerii lui Horia Nedelcu?', en
-      ? 'Magic Smash Club (the club where he trains), MyPadel (his competition gear), AR-X (his Apex PRO by H. Nedelcu racket) and Afterglass (padel lifestyle clothing).'
-      : 'Magic Smash Club (clubul unde se antrenează), MyPadel (echipamentul pentru competiții), AR-X (racheta Apex PRO by H. Nedelcu) și Afterglass (haine lifestyle de padel).');
+      ? 'Magic Smash Club (the club where he trains), Optimum Performance (physiotherapy and recovery), MyPadel (his competition gear), AR-X (his Apex PRO by H. Nedelcu racket) and Afterglass (padel lifestyle clothing).'
+      : 'Magic Smash Club (clubul unde se antrenează), Optimum Performance (kinetoterapie și recuperare), MyPadel (echipamentul pentru competiții), AR-X (racheta Apex PRO by H. Nedelcu) și Afterglass (haine lifestyle de padel).');
     // Coduri de reducere (din config.js → discounts), grupate pe cod: „HORIA10 la AR-X și MyPadel”
     {
       const SHOPS = { arx: ['AR-X', 'ar-x.ro'], mypadel: ['MyPadel', 'mypadel.ro'], afterglass: ['Afterglass', 'afterglasspadel.com'] };
